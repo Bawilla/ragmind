@@ -26,3 +26,7 @@ mlruns/
 monitoring/query_log.jsonl
 monitoring/reports/
 
+
+# ECS task definition contains secrets — never commit
+task-definition.json
+trust-policy.json
