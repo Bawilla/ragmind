@@ -2,14 +2,14 @@
 
 ## Live Demo
 
-**Try it:** https://agentmind.onrender.com — ask a question and watch the pipeline grade chunks, rewrite or search the web, then answer. API docs at `/docs`.
+**Try it:** https://agentmind-h2h5.onrender.com — ask a question and watch the pipeline grade chunks, rewrite or search the web, then answer. API docs at `/docs`.
 
 > Runs on Render's free tier: the instance sleeps after 15 minutes without traffic, and the first request after that takes about a minute while it wakes up.
 
 ```bash
-curl https://agentmind.onrender.com/health
+curl https://agentmind-h2h5.onrender.com/health
 
-curl -X POST https://agentmind.onrender.com/ask \
+curl -X POST https://agentmind-h2h5.onrender.com/ask \
   -H "Content-Type: application/json" \
   -d '{"question":"What is corrective RAG?","session_id":"demo"}'
 ```
