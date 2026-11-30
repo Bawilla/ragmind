@@ -1,29 +1,20 @@
----
-title: AgentMind
-emoji: 🧠
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Agentic RAG (Corrective RAG) over RAG research papers
----
-
 # AgentMind — Production Agentic RAG with LangGraph
 
 ## Live Demo
 
-**Try it:** https://HF_USER-agentmind.hf.space — ask a question and watch the pipeline grade chunks, rewrite or search the web, then answer. API docs at `/docs`.
+**Try it:** https://agentmind.onrender.com — ask a question and watch the pipeline grade chunks, rewrite or search the web, then answer. API docs at `/docs`.
+
+> Runs on Render's free tier: the instance sleeps after 15 minutes without traffic, and the first request after that takes about a minute while it wakes up.
 
 ```bash
-curl https://HF_USER-agentmind.hf.space/health
+curl https://agentmind.onrender.com/health
 
-curl -X POST https://HF_USER-agentmind.hf.space/ask \
+curl -X POST https://agentmind.onrender.com/ask \
   -H "Content-Type: application/json" \
   -d '{"question":"What is corrective RAG?","session_id":"demo"}'
 ```
 
-Deployment: GitHub Actions runs the tests on every push to `main`, then syncs the repo to a Hugging Face Docker Space, which rebuilds the image (papers downloaded from arXiv, embeddings and ChromaDB index baked in at build time). The project previously ran on AWS ECS Fargate via ECR; that pipeline is kept in `.github/workflows/deploy-aws.yml` as a manual workflow.
+Deployment: GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every push and pull request. Render builds the Docker image from `render.yaml` and deploys `main` automatically once those checks pass. The image fits Render's free 512 MB instance: embeddings run on ONNX Runtime instead of PyTorch, the papers are downloaded from arXiv and the ChromaDB index is built at image build time, and the MLOps packages are optional. The project previously ran on AWS ECS Fargate via ECR; that pipeline is kept in `.github/workflows/deploy-aws.yml` as a manual workflow.
 
 AgentMind is a production-grade agentic RAG system that **reasons before retrieving** — it decides what to look up, judges whether the retrieved context is good enough, and loops back to refine its search if it isn't. Built over 10 days as a structured engineering challenge, it progresses from a minimal 3-node state machine to a fully Dockerized REST API with streaming, LangSmith observability, and two distinct RAG strategies: Corrective RAG (CRAG) and Self-RAG with reflection scoring.
 
@@ -33,7 +24,7 @@ AgentMind is a production-grade agentic RAG system that **reasons before retriev
 graph TB
     User(["👤 User / Client"])
 
-    subgraph Docker["🐳 Docker Container  (port 8000)"]
+    subgraph Docker["🐳 Docker Container  (port $PORT)"]
         subgraph API["FastAPI Layer  —  api.py"]
             EP1["POST /ask"]
             EP2["POST /ask/stream"]
@@ -87,8 +78,8 @@ graph TB
 
     subgraph External["External Services"]
         CHROMA["🗄️ ChromaDB\n(persisted volume)"]
-        HF["🤗 HuggingFace\nall-MiniLM-L6-v2"]
-        GROQ["⚡ Groq API\nllama-3.1-8b-instant"]
+        HF["ONNX Runtime\nall-MiniLM-L6-v2"]
+        GROQ["⚡ Groq API\ngpt-oss-20b"]
         DDG["🦆 DuckDuckGo\n(web search)"]
         LS["🔭 LangSmith\n(tracing)"]
     end
@@ -116,13 +107,13 @@ graph TB
 | Tool | Purpose | File |
 |------|---------|------|
 | **LangGraph** | State-machine orchestration for all RAG pipelines | `main1.py` – `main8.py` |
-| **Groq** `llama-3.1-8b-instant` | LLM inference (grading, rewriting, answering) | all pipeline files |
+| **Groq** `openai/gpt-oss-20b` | LLM inference (grading, rewriting, answering); set `GROQ_MODEL` to change | `api.py` |
 | **ChromaDB** | Persistent local vector store (5 papers, 738 chunks) | `chroma_db_main4/` |
-| **HuggingFace** `all-MiniLM-L6-v2` | Dense embeddings for similarity search | all retrieval nodes |
+| **all-MiniLM-L6-v2** (ONNX, via ChromaDB) | Dense embeddings for similarity search, no PyTorch | `embeddings.py`, `api.py` |
 | **FastAPI** | REST API with SSE streaming and session management | `api.py`, `main7.py` |
 | **DuckDuckGo** (`ddgs`) | Web search fallback when retrieval is insufficient | CRAG nodes |
 | **LangSmith** | Full observability — traces, latency, token counts | `main6.py`, `tracing.py` |
-| **Docker** | Containerized deployment with volume-mounted index | `Dockerfile`, `docker-compose.yml` |
+| **Docker** + **Render** | Container with the index baked in; free-tier hosting | `Dockerfile`, `render.yaml` |
 
 ## Project Structure
 
@@ -137,12 +128,16 @@ agentmind/
   main7.py          # Day 7  — FastAPI entry point; uvicorn startup with ASCII banner
   main8.py          # Day 8  — Terminal streaming: spinner during retrieval, tokens live
   api.py            # Day 7/8 — FastAPI app: CRAG as REST + SSE streaming endpoint
+  embeddings.py     # all-MiniLM-L6-v2 on ONNX Runtime (LangChain Embeddings adapter)
   tracing.py        # LangSmith init and @trace_step decorator
-  Dockerfile        # Multi-stage build on python:3.11-slim
+  Dockerfile        # python:3.11-slim; papers, ONNX model and index baked in
+  render.yaml       # Render Blueprint: free Docker web service
   docker-compose.yml # One-command start with volumes + env_file
-  requirements.txt  # Pinned dependencies (Linux-compatible)
+  requirements.txt  # Pinned runtime dependencies (no PyTorch, no MLOps)
+  requirements-monitoring.txt  # Optional: MLflow, Evidently, SageMaker
+  papers.txt        # arXiv IDs of the indexed papers (downloaded at build)
   architecture.md   # Mermaid system diagram + sequence diagram
-  papers/           # Source PDFs indexed into ChromaDB
+  papers/           # Source PDFs (gitignored; python scripts/download_papers.py)
   .env              # API keys (gitignored)
 ```
 
@@ -175,6 +170,11 @@ source venv/bin/activate
 
 # 3. Dependencies
 pip install -r requirements.txt
+# Optional: MLflow / Evidently / SageMaker tracking
+pip install -r requirements-monitoring.txt
+
+# 3b. Papers (downloaded from arXiv into papers/)
+python scripts/download_papers.py
 
 # 4. API keys
 cp .env.example .env   # then fill in GROQ_API_KEY
@@ -183,7 +183,11 @@ cp .env.example .env   # then fill in GROQ_API_KEY
 ### Docker (recommended)
 
 ```bash
-# Build and start (first run ~5 min for torch/transformers)
+# Build and run the same image Render deploys (http://localhost:10000)
+docker build -t agentmind .
+docker run -p 10000:10000 --env-file .env agentmind
+
+# Or with docker-compose
 docker-compose up --build
 
 # Subsequent starts
@@ -303,30 +307,20 @@ curl -X POST http://localhost:8000/upload \
 
 ## MLOps Pipeline
 
-### CI/CD — GitHub Actions
+> **Monitoring is optional.** The live image installs only `requirements.txt`. To turn on MLflow run logging, the Evidently drift report and SageMaker Experiments, install the extras: `pip install -r requirements-monitoring.txt`. Without them each tracker prints one "not installed — tracking disabled" line at startup and does nothing.
 
-Every push to `main` triggers a 4-stage pipeline:
+### CI/CD — GitHub Actions + Render
 
 ```
-push to main
-     │
-     ▼
-┌─────────┐    ┌─────────┐    ┌────────────┐    ┌──────────────┐
-│  test   │───►│  build  │───►│  push ECR  │───►│ deploy ECS   │
-│ pytest  │    │ docker  │    │  :sha tag  │    │ force-new-   │
-│ 5 tests │    │ build   │    │  :latest   │    │ deployment   │
-└─────────┘    └─────────┘    └────────────┘    └──────────────┘
+push / pull request ──► ci.yml: pytest (Python 3.11)
+                                │ checks pass on main
+                                ▼
+                 Render: docker build ──► deploy (render.yaml, autoDeployTrigger: checksPass)
 ```
 
-**Required GitHub Secrets** (Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-|--------|-------|
-| `AWS_ACCESS_KEY_ID` | IAM user access key |
-| `AWS_SECRET_ACCESS_KEY` | IAM user secret key |
-| `AWS_REGION` | `eu-central-1` |
-
-**Pipeline file**: `.github/workflows/deploy.yml`
+- **`.github/workflows/ci.yml`** — installs `requirements.txt` and runs `pytest` on every push and pull request. No secrets needed.
+- **`render.yaml`** — Render Blueprint: one free Docker web service in Frankfurt, health check on `/health`, `GROQ_API_KEY` entered in the Render dashboard (never committed). Render deploys `main` only after the CI checks pass.
+- **`.github/workflows/deploy-aws.yml`** — the earlier ECR → ECS Fargate pipeline, now manual only (Actions → Run workflow). It needs the `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` secrets.
 
 ---
 

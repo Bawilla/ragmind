@@ -36,7 +36,7 @@ from monitoring import drift_monitor
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from embeddings import OnnxMiniLMEmbeddings
 from langchain_community.vectorstores import Chroma
 from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -52,7 +52,8 @@ BASE_DIR    = os.path.dirname(__file__)
 PAPERS_DIR  = os.path.join(BASE_DIR, "papers")
 CHROMA_DIR  = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse Day 4 store
 EMBED_MODEL = "all-MiniLM-L6-v2"
-GROQ_MODEL  = "llama-3.1-8b-instant"
+# llama-3.1-8b-instant was retired by Groq; override with the GROQ_MODEL env var
+GROQ_MODEL  = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 TOP_K       = 5
 MAX_REWRITES = 2
 STATIC_DIR  = os.path.join(BASE_DIR, "static")
@@ -63,7 +64,7 @@ ENABLE_UPLOAD = os.getenv("ENABLE_UPLOAD", "false").lower() == "true"
 # Global singletons (initialised in lifespan)
 # ---------------------------------------------------------------------------
 VECTORSTORE: Optional[Chroma] = None
-EMBEDDINGS: Optional[HuggingFaceEmbeddings] = None
+EMBEDDINGS: Optional[OnnxMiniLMEmbeddings] = None
 LLM: Optional[ChatGroq] = None
 CRAG_APP = None                          # compiled LangGraph
 
@@ -204,7 +205,7 @@ def _grade_batch(question: str, chunks: List[str]) -> List[str]:
 # ---------------------------------------------------------------------------
 def _load_or_build_vectorstore() -> Chroma:
     global EMBEDDINGS
-    EMBEDDINGS = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
+    EMBEDDINGS = OnnxMiniLMEmbeddings()   # all-MiniLM-L6-v2 on onnxruntime, no torch
 
     if os.path.exists(CHROMA_DIR) and os.listdir(CHROMA_DIR):
         print("[VectorStore] Loading existing ChromaDB from", CHROMA_DIR)
@@ -412,7 +413,11 @@ async def lifespan(app: FastAPI):
     global VECTORSTORE, LLM, CRAG_APP
     print("\n[Startup] Initialising AgentMind API …")
     VECTORSTORE = _load_or_build_vectorstore()
-    LLM         = ChatGroq(model=GROQ_MODEL, temperature=0)
+    # gpt-oss models are reasoning models: hide the reasoning so .stream() yields
+    # answer tokens (langchain-groq otherwise streams only reasoning_content), and
+    # keep effort low — grading/rewriting don't need long chains of thought.
+    llm_kwargs = {"reasoning_format": "hidden", "reasoning_effort": "low"} if "gpt-oss" in GROQ_MODEL else {}
+    LLM         = ChatGroq(model=GROQ_MODEL, temperature=0, **llm_kwargs)
     CRAG_APP    = _build_graph()
     mlflow_tracker.init()
     sagemaker_tracker.init()

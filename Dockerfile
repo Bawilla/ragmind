@@ -1,26 +1,28 @@
-# ── AgentMind — Dockerfile (Hugging Face Spaces; also runs on ECS/Docker) ────
+# ── AgentMind — Dockerfile (Render free web service; runs anywhere Docker does) ─
 #
 # Build:   docker build -t agentmind .
-# Run:     docker run -p 7860:7860 -e GROQ_API_KEY=... agentmind
+# Run:     docker run -p 10000:10000 --env-file .env agentmind
 #
-# The papers are downloaded and the ChromaDB index + embedding model are baked
-# into the image at build time, so the container starts fast and never needs
-# PDFs committed to git.
+# Sized for a 512 MB instance: no PyTorch (embeddings run on onnxruntime via
+# ChromaDB's ONNX all-MiniLM-L6-v2) and no MLOps packages (see
+# requirements-monitoring.txt). The papers are downloaded, the ONNX model is
+# fetched and the ChromaDB index is built at build time, so startup is fast and
+# no PDFs need to be committed to git.
 # ─────────────────────────────────────────────────────────────────────────────
 
 FROM python:3.11-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl gcc \
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Hugging Face Spaces runs containers as uid 1000 — use the same user everywhere.
+# Run as a non-root user
 RUN useradd -m -u 1000 user
 USER user
 ENV HOME=/home/user \
     PATH=/home/user/.local/bin:$PATH \
-    HF_HOME=/home/user/.cache/huggingface \
+    PYTHONUNBUFFERED=1 \
     ANONYMIZED_TELEMETRY=False \
-    PORT=7860
+    PORT=10000
 WORKDIR /home/user/app
 
 # Python dependencies first (layer-cached until requirements.txt changes)
@@ -34,13 +36,16 @@ COPY --chown=user monitoring/ ./monitoring/
 COPY --chown=user scripts/ ./scripts/
 COPY --chown=user static/ ./static/
 
-# Download papers, cache the embedding model and build the vector index
+# Download papers, fetch the ONNX embedding model (~/.cache/chroma) and build
+# the vector index into the image
 RUN python scripts/download_papers.py && \
-    python -c "import api; api._load_or_build_vectorstore()"
+    python -c "import api; api._load_or_build_vectorstore()" && \
+    rm -f /home/user/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx.tar.gz
 
-EXPOSE 7860
+# Render sets PORT at runtime (default 10000)
+EXPOSE 10000
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f http://localhost:${PORT}/health || exit 1
 
-CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port ${PORT} --workers 1"]
+CMD ["sh", "-c", "exec uvicorn api:app --host 0.0.0.0 --port ${PORT} --workers 1"]

@@ -1,0 +1,20 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Create it in the dashboard: New → Blueprint → select this repo.
+services:
+  - type: web
+    name: agentmind
+    runtime: docker
+    plan: free                    # 512 MB RAM, 0.1 CPU; sleeps after 15 min idle
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    # Deploy only after the GitHub Actions checks (ci.yml) pass on the commit
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false               # entered in the Render dashboard, never committed
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: ENABLE_UPLOAD
+        value: "false"            # public demo: keep /upload disabled
