@@ -1,0 +1,8 @@
+# Papers indexed by AgentMind — downloaded from arXiv at build time.
+# PDFs are gitignored, so this list is the source of truth.
+# Format: <arXiv id>  <file name in papers/>
+2005.11401  rag_original.pdf         # Lewis et al. 2020 — Retrieval-Augmented Generation
+2401.15884  corrective_rag.pdf       # Yan et al. 2024 — Corrective RAG (CRAG)
+2310.11511  self_rag.pdf             # Asai et al. 2023 — Self-RAG
+2312.10997  rag_survey.pdf           # Gao et al. 2023 — RAG for LLMs: a survey
+2307.03172  lost_in_the_middle.pdf   # Liu et al. 2023 — Lost in the Middle

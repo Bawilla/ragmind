@@ -1,8 +1,10 @@
-name: AgentMind CI/CD
+name: Deploy to AWS ECS (manual)
 
+# Kept for reference: this is the pipeline that ran AgentMind on ECS Fargate.
+# It now runs only when triggered by hand (Actions tab → Run workflow), since
+# the live demo moved to Hugging Face Spaces (see deploy-hf.yml).
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 env:
   ECR_REGISTRY:   532918215819.dkr.ecr.eu-central-1.amazonaws.com

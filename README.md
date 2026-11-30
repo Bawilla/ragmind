@@ -1,16 +1,29 @@
+---
+title: AgentMind
+emoji: 🧠
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+short_description: Agentic RAG (Corrective RAG) over RAG research papers
+---
+
 # AgentMind — Production Agentic RAG with LangGraph
 
 ## Live Demo
 
-Base URL: http://35.157.189.76:8000
+**Try it:** https://HF_USER-agentmind.hf.space — ask a question and watch the pipeline grade chunks, rewrite or search the web, then answer. API docs at `/docs`.
 
 ```bash
-curl http://35.157.189.76:8000/health
+curl https://HF_USER-agentmind.hf.space/health
 
-curl -X POST http://35.157.189.76:8000/ask \
+curl -X POST https://HF_USER-agentmind.hf.space/ask \
   -H "Content-Type: application/json" \
   -d '{"question":"What is corrective RAG?","session_id":"demo"}'
 ```
+
+Deployment: GitHub Actions runs the tests on every push to `main`, then syncs the repo to a Hugging Face Docker Space, which rebuilds the image (papers downloaded from arXiv, embeddings and ChromaDB index baked in at build time). The project previously ran on AWS ECS Fargate via ECR; that pipeline is kept in `.github/workflows/deploy-aws.yml` as a manual workflow.
 
 AgentMind is a production-grade agentic RAG system that **reasons before retrieving** — it decides what to look up, judges whether the retrieved context is good enough, and loops back to refine its search if it isn't. Built over 10 days as a structured engineering challenge, it progresses from a minimal 3-node state machine to a fully Dockerized REST API with streaming, LangSmith observability, and two distinct RAG strategies: Corrective RAG (CRAG) and Self-RAG with reflection scoring.
 

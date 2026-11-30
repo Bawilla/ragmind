@@ -13,6 +13,7 @@ Endpoints:
 """
 
 import os
+import re
 import glob
 import time
 import uuid
@@ -26,7 +27,7 @@ from dotenv import load_dotenv
 
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 from pydantic import BaseModel
 
 import mlflow_tracker
@@ -54,6 +55,9 @@ EMBED_MODEL = "all-MiniLM-L6-v2"
 GROQ_MODEL  = "llama-3.1-8b-instant"
 TOP_K       = 5
 MAX_REWRITES = 2
+STATIC_DIR  = os.path.join(BASE_DIR, "static")
+# Off by default so strangers can't add PDFs to the public demo's index.
+ENABLE_UPLOAD = os.getenv("ENABLE_UPLOAD", "false").lower() == "true"
 
 # ---------------------------------------------------------------------------
 # Global singletons (initialised in lifespan)
@@ -120,18 +124,79 @@ class AgentState(TypedDict):
 # ---------------------------------------------------------------------------
 # Rate-limit-safe LLM helper
 # ---------------------------------------------------------------------------
-def _llm_invoke(messages: list):
-    """Invoke LLM with 5s pre-call sleep and exponential backoff (max 3 retries)."""
-    for attempt in range(3):
+def _llm_invoke(messages: list, max_attempts: int = 4):
+    """Invoke the LLM, backing off only when Groq actually rate-limits us.
+
+    The old version slept 5s before *every* call, which added ~30s to each
+    request. Now we call immediately and wait 5s, 10s, 20s only on a 429.
+    """
+    for attempt in range(max_attempts):
         try:
-            time.sleep(5)
             return LLM.invoke(messages)
         except _groq.RateLimitError:
-            if attempt == 2:
+            if attempt == max_attempts - 1:
                 raise
-            wait = 10 * (2 ** attempt)
+            wait = 5 * (2 ** attempt)
             print(f"  [RateLimit] Groq rate limit — waiting {wait}s …")
             time.sleep(wait)
+
+
+# ---------------------------------------------------------------------------
+# Chunk grading — one LLM call for all chunks
+# ---------------------------------------------------------------------------
+GRADE_LABELS = ("relevant", "irrelevant", "ambiguous")
+
+BATCH_GRADE_PROMPT = """You are a relevance grader. You will get a question and N numbered
+text chunks. For EACH chunk decide if it is:
+  relevant   — directly answers or strongly supports answering the question
+  irrelevant — off-topic, unrelated to the question
+  ambiguous  — partially related but not directly answering
+
+Reply with ONLY a JSON array of exactly N strings, in chunk order, for example:
+["relevant", "ambiguous", "irrelevant"]"""
+
+
+def _parse_grades(raw: str, n: int) -> Optional[List[str]]:
+    """Turn the grader's reply into n labels, or None if it can't be trusted."""
+    try:
+        start, end = raw.index("["), raw.rindex("]") + 1
+        labels = [str(x).strip().lower() for x in json.loads(raw[start:end])]
+        if len(labels) == n and all(l in GRADE_LABELS for l in labels):
+            return labels
+    except (ValueError, json.JSONDecodeError):
+        pass
+    # Fallback: the model answered in prose — accept it only if the count matches
+    found = re.findall(r"\b(irrelevant|relevant|ambiguous)\b", raw.lower())
+    return found if len(found) == n else None
+
+
+def _grade_one(question: str, chunk: str) -> str:
+    response = _llm_invoke([
+        SystemMessage(content=GRADE_PROMPT),
+        HumanMessage(content=f"Question: {question}\n\nChunk:\n{chunk[:600]}"),
+    ])
+    raw = response.content.strip().lower()
+    if "irrelevant" in raw:
+        return "irrelevant"
+    if "ambiguous" in raw:
+        return "ambiguous"
+    return "relevant"
+
+
+def _grade_batch(question: str, chunks: List[str]) -> List[str]:
+    """Grade all chunks in a single LLM call; fall back to one call per chunk."""
+    if not chunks:
+        return []
+    numbered = "\n\n".join(f"[Chunk {i}]\n{c[:600]}" for i, c in enumerate(chunks, 1))
+    response = _llm_invoke([
+        SystemMessage(content=BATCH_GRADE_PROMPT),
+        HumanMessage(content=f"Question: {question}\n\nN = {len(chunks)}\n\n{numbered}"),
+    ])
+    grades = _parse_grades(response.content, len(chunks))
+    if grades is None:
+        print("  [Grader] Batch reply unparseable — grading chunks one by one")
+        grades = [_grade_one(question, c) for c in chunks]
+    return grades
 
 
 # ---------------------------------------------------------------------------
@@ -212,23 +277,10 @@ def _grade_chunks(state: AgentState) -> AgentState:
     question = state["question"]
     chunks   = state["chunks"]
     sources  = state["chunk_sources"]
-    print(f"\n[Node: grade_chunks]  grading {len(chunks)} chunks")
+    print(f"\n[Node: grade_chunks]  grading {len(chunks)} chunks in one call")
 
-    grades: List[str] = []
-    for i, (chunk, src) in enumerate(zip(chunks, sources), 1):
-        messages = [
-            SystemMessage(content=GRADE_PROMPT),
-            HumanMessage(content=f"Question: {question}\n\nChunk:\n{chunk[:600]}"),
-        ]
-        response = _llm_invoke(messages)
-        raw = response.content.strip().lower()
-        if "irrelevant" in raw:
-            grade = "irrelevant"
-        elif "ambiguous" in raw:
-            grade = "ambiguous"
-        else:
-            grade = "relevant"
-        grades.append(grade)
+    grades = _grade_batch(question, chunks)
+    for i, (src, grade) in enumerate(zip(sources, grades), 1):
         print(f"  Chunk {i} [{src}] → {grade.upper()}")
 
     return {**state, "grades": grades}
@@ -531,22 +583,11 @@ def _stream_crag_events(question: str, session_id: str) -> Generator[str, None, 
         pages   = [str(doc.metadata.get("page", "?")) for doc in results]
         yield _sse({"type": "status", "message": f"Retrieved {len(chunks)} chunks"})
 
-        # Grade each chunk
-        yield _sse({"type": "status", "message": "Grading chunks..."})
-        grades = []
-        for i, (chunk, src) in enumerate(zip(chunks, sources), 1):
-            yield _sse({"type": "status", "message": f"Grading chunk {i}/{len(chunks)} [{src}]..."})
-            messages = [
-                SystemMessage(content=GRADE_PROMPT),
-                HumanMessage(content=f"Question: {current_question}\n\nChunk:\n{chunk[:600]}"),
-            ]
-            response = _llm_invoke(messages)
-            raw   = response.content.strip().lower()
-            grade = ("irrelevant" if "irrelevant" in raw
-                     else "ambiguous" if "ambiguous" in raw
-                     else "relevant")
-            grades.append(grade)
-            yield _sse({"type": "status", "message": f"Chunk {i} graded: {grade.upper()}"})
+        # Grade all chunks in one LLM call
+        yield _sse({"type": "status", "message": f"Grading {len(chunks)} chunks..."})
+        grades = _grade_batch(current_question, chunks)
+        for i, (src, grade) in enumerate(zip(sources, grades), 1):
+            yield _sse({"type": "status", "message": f"Chunk {i} [{src}]: {grade.upper()}"})
 
         # Routing decision
         has_irrelevant = any(g == "irrelevant" for g in grades)
@@ -619,7 +660,6 @@ def _stream_crag_events(question: str, session_id: str) -> Generator[str, None, 
     messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
 
     full_answer = ""
-    time.sleep(5)   # rate-limit pre-call delay
     try:
         for chunk in LLM.stream(messages):
             token = chunk.content
@@ -702,6 +742,14 @@ def delete_history(session_id: str):
 
 
 # ---------------------------------------------------------------------------
+# GET /  — demo page (streams from /ask/stream)
+# ---------------------------------------------------------------------------
+@app.get("/", include_in_schema=False)
+def demo_page():
+    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+
+
+# ---------------------------------------------------------------------------
 # GET /health
 # ---------------------------------------------------------------------------
 @app.get("/health", response_model=HealthResponse)
@@ -718,6 +766,8 @@ def health():
 # ---------------------------------------------------------------------------
 @app.post("/upload", response_model=UploadResponse)
 async def upload_pdf(file: UploadFile = File(...)):
+    if not ENABLE_UPLOAD:
+        raise HTTPException(status_code=403, detail="Uploads are disabled on this deployment.")
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
 
