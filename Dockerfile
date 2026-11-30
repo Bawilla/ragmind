@@ -1,35 +1,51 @@
-# ── AgentMind — Production Dockerfile (ECS Fargate) ──────────────────────────
+# ── AgentMind — Dockerfile (Render free web service; runs anywhere Docker does) ─
 #
 # Build:   docker build -t agentmind .
-# Run:     docker run -p 8000:8000 --env-file .env agentmind
-# Compose: docker-compose up
+# Run:     docker run -p 10000:10000 --env-file .env agentmind
+#
+# Sized for a 512 MB instance: no PyTorch (embeddings run on onnxruntime via
+# ChromaDB's ONNX all-MiniLM-L6-v2) and no MLOps packages (see
+# requirements-monitoring.txt). The papers are downloaded, the ONNX model is
+# fetched and the ChromaDB index is built at build time, so startup is fast and
+# no PDFs need to be committed to git.
 # ─────────────────────────────────────────────────────────────────────────────
 
 FROM python:3.11-slim
 
-# System dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        curl \
-        gcc \
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
+# Run as a non-root user
+RUN useradd -m -u 1000 user
+USER user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    ANONYMIZED_TELEMETRY=False \
+    PORT=10000
+WORKDIR /home/user/app
 
-# Install Python dependencies first (layer-cached until requirements.txt changes)
-COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+# Python dependencies first (layer-cached until requirements.txt changes)
+COPY --chown=user requirements.txt .
+RUN pip install --no-cache-dir --user --upgrade pip && \
+    pip install --no-cache-dir --user -r requirements.txt
 
-# Copy application source — all Python files
-COPY *.py ./
+# Application source
+COPY --chown=user *.py papers.txt ./
+COPY --chown=user monitoring/ ./monitoring/
+COPY --chown=user scripts/ ./scripts/
+COPY --chown=user static/ ./static/
 
-# Copy papers folder (PDFs indexed into ChromaDB at startup)
-COPY papers/ ./papers/
+# Download papers, fetch the ONNX embedding model (~/.cache/chroma) and build
+# the vector index into the image
+RUN python scripts/download_papers.py && \
+    python -c "import api; api._load_or_build_vectorstore()" && \
+    rm -f /home/user/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx.tar.gz
 
-EXPOSE 8000
+# Render sets PORT at runtime (default 10000)
+EXPOSE 10000
 
-# Health check — hits /health every 30s; marks container unhealthy after 3 failures
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+    CMD curl -f http://localhost:${PORT}/health || exit 1
 
-CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["sh", "-c", "exec uvicorn api:app --host 0.0.0.0 --port ${PORT} --workers 1"]

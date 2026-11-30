@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentMind — Agentic RAG demo</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1c1c1a; --muted: #6b6b66;
+    --line: #e3e2dd; --accent: #2b5fd9; --ok: #1f8a4c; --warn: #b26a00; --bad: #b3261e;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --panel: #1e1e1c; --text: #ecebe6; --muted: #9b9a94;
+            --line: #33322f; --accent: #7aa2ff; --ok: #5cc98a; --warn: #e3a64a; --bad: #f2867d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .sub a { color: var(--accent); }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line);
+          border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; }
+  button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--accent);
+           color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 24px; }
+  .examples button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+                     padding: 5px 10px; font-size: .85rem; font-weight: 400; }
+  .grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .card h2 { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em;
+             color: var(--muted); margin: 0 0 10px; }
+  #answer { white-space: pre-wrap; min-height: 120px; }
+  #answer.empty { color: var(--muted); }
+  ol#trace { margin: 0; padding-left: 18px; font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+  ol#trace li { margin-bottom: 4px; }
+  ol#trace li.relevant { color: var(--ok); } ol#trace li.ambiguous { color: var(--warn); }
+  ol#trace li.irrelevant { color: var(--bad); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: .82rem; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+  footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AgentMind</h1>
+  <p class="sub">An agentic RAG system over five RAG research papers. It retrieves, grades each chunk,
+    rewrites the query or falls back to web search when the papers aren't enough, then answers.
+    <a href="/docs">API docs</a> · <a href="https://github.com/Bawilla/agentmind">GitHub</a></p>
+
+  <form id="f">
+    <input id="q" autocomplete="off" placeholder="Ask about RAG, CRAG, Self-RAG…" required>
+    <button id="go">Ask</button>
+  </form>
+  <div class="examples" id="ex">
+    <button type="button">What problem does Corrective RAG solve?</button>
+    <button type="button">How does Self-RAG decide when to retrieve?</button>
+    <button type="button">What is the "lost in the middle" effect?</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Answer</h2>
+      <div id="answer" class="empty">Ask a question to see the pipeline run.</div>
+      <div class="meta" id="meta"></div>
+    </section>
+    <section class="card">
+      <h2>Pipeline trace</h2>
+      <ol id="trace"></ol>
+    </section>
+  </div>
+
+  <footer>LangGraph · ChromaDB · all-MiniLM-L6-v2 · Groq gpt-oss-20b · FastAPI.
+    The first question after a quiet period can take ~30s while the app wakes up.</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $("f"), q = $("q"), go = $("go"), answer = $("answer"), trace = $("trace"), meta = $("meta");
+const sessionId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+
+$("ex").addEventListener("click", (e) => {
+  if (e.target.tagName === "BUTTON") { q.value = e.target.textContent; form.requestSubmit(); }
+});
+
+function addTrace(msg) {
+  const li = document.createElement("li");
+  li.textContent = msg;
+  const m = msg.match(/: (RELEVANT|AMBIGUOUS|IRRELEVANT)$/);
+  if (m) li.className = m[1].toLowerCase();
+  trace.appendChild(li);
+}
+
+function pill(text) {
+  const s = document.createElement("span");
+  s.className = "pill"; s.textContent = text; meta.appendChild(s);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  go.disabled = true; trace.innerHTML = ""; meta.innerHTML = "";
+  answer.textContent = ""; answer.classList.remove("empty");
+  try {
+    const res = await fetch("/ask/stream", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q.value, session_id: sessionId }),
+    });
+    if (!res.ok) throw new Error("Request failed (" + res.status + ")");
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 2);
+        if (!line.startsWith("data:")) continue;
+        const ev = JSON.parse(line.slice(5));
+        if (ev.type === "status") addTrace(ev.message);
+        else if (ev.type === "token") answer.textContent += ev.content;
+        else if (ev.type === "done") {
+          pill("tool: " + ev.tool_used);
+          pill((ev.latency_ms / 1000).toFixed(1) + " s");
+          const g = ev.chunk_grades;
+          pill(`${g.relevant} relevant · ${g.ambiguous} ambiguous · ${g.irrelevant} irrelevant`);
+          ev.sources.forEach((s) => pill(s));
+        }
+      }
+    }
+  } catch (err) {
+    answer.textContent = "Something went wrong: " + err.message;
+  } finally {
+    go.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

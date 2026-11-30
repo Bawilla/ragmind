@@ -108,3 +108,46 @@ def test_history_empty(mock_client):
     r = mock_client.get(f"/history/{uuid.uuid4()}")
     assert r.status_code == 200
     assert r.json()["exchanges"] == []
+
+
+# ---------------------------------------------------------------------------
+# Batched grading parser
+# ---------------------------------------------------------------------------
+def test_parse_grades_json():
+    import api
+    raw = 'Here you go: ["relevant", "Irrelevant", "ambiguous"]'
+    assert api._parse_grades(raw, 3) == ["relevant", "irrelevant", "ambiguous"]
+
+
+def test_parse_grades_prose_fallback():
+    import api
+    raw = "1. relevant\n2. irrelevant\n3. relevant"
+    assert api._parse_grades(raw, 3) == ["relevant", "irrelevant", "relevant"]
+
+
+def test_parse_grades_wrong_count_is_rejected():
+    import api
+    assert api._parse_grades('["relevant", "relevant"]', 3) is None
+    assert api._parse_grades("no labels here", 2) is None
+
+
+def test_grade_batch_falls_back_to_single_calls():
+    """If the batch reply can't be parsed, each chunk is graded on its own."""
+    import api
+    replies = iter(["garbage", "relevant", "irrelevant"])
+    fake_llm = MagicMock()
+    fake_llm.invoke.side_effect = lambda _msgs: MagicMock(content=next(replies))
+    with patch("api.LLM", fake_llm):
+        assert api._grade_batch("q", ["a", "b"]) == ["relevant", "irrelevant"]
+    assert fake_llm.invoke.call_count == 3
+
+
+def test_upload_disabled_by_default(mock_client):
+    r = mock_client.post("/upload", files={"file": ("x.pdf", b"%PDF-1.4", "application/pdf")})
+    assert r.status_code == 403
+
+
+def test_demo_page(mock_client):
+    r = mock_client.get("/")
+    assert r.status_code == 200
+    assert "AgentMind" in r.text

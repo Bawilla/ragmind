@@ -1,0 +1,40 @@
+# Python virtual environments — never copy into image
+venv/
+.venv*/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Vector stores — mounted as volumes at runtime instead
+chroma_db*/
+
+# Secrets — passed via env_file at runtime
+.env
+
+# Day scripts — only api.py, tracing.py, main7.py are needed in the container
+main1.py
+main2.py
+main3.py
+main4.py
+main5.py
+main6.py
+main8.py
+
+# Git metadata
+.git/
+.gitignore
+
+# Editor / IDE
+*.md
+
+# Local MLflow runs, downloaded papers (fetched at build), test caches
+mlruns/
+papers/
+.pytest_cache/
+
+# Temp / logs
+*.log
+/tmp/

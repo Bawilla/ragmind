@@ -16,7 +16,6 @@ __pycache__/
 *.pdf
 
 # Docker
-.dockerignore
 
 # MLflow local tracking database and run artifacts
 mlflow.db

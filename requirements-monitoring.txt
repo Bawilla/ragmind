@@ -1,0 +1,16 @@
+# Optional MLOps extras — NOT installed in the live (Render) image.
+#
+#   pip install -r requirements.txt -r requirements-monitoring.txt
+#
+# With these installed, api.py logs each /ask to MLflow (./mlruns), the Evidently
+# drift report works (python -m monitoring.drift_monitor), and SageMaker
+# Experiments tracking turns on when AWS credentials are available. Without them
+# every tracker is a silent no-op.
+#
+# Pinned: unpinned versions pulled in pyarrow>=20, which needs NumPy 2 and
+# conflicts with numpy==1.26.4 in requirements.txt.
+mlflow==3.18.0
+evidently==0.7.23
+pyarrow==19.0.1
+sagemaker==2.75.1
+boto3==1.44.15
