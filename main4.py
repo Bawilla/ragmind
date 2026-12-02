@@ -1,5 +1,5 @@
 """
-AgentMind — Day 4: Corrective RAG (CRAG)
+AgentMind — Corrective RAG (CRAG)
 
 Full CRAG loop implemented as a LangGraph graph:
 
@@ -384,7 +384,7 @@ def main():
     ]
 
     print("\n" + "=" * 65)
-    print("  AgentMind — Day 4: Corrective RAG (CRAG)")
+    print("  AgentMind — Corrective RAG (CRAG)")
     print("=" * 65)
 
     for i, q in enumerate(questions, 1):

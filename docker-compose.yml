@@ -1,4 +1,4 @@
-# AgentMind — Day 9: docker-compose
+# AgentMind — docker-compose
 #
 # Usage:
 #   docker-compose up --build      # first run — builds image and starts

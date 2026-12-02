@@ -16,7 +16,7 @@ curl -X POST https://agentmind-h2h5.onrender.com/ask \
 
 Deployment: GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every push and pull request. Render builds the Docker image from `render.yaml` and deploys `main` automatically once those checks pass. The image fits Render's free 512 MB instance: embeddings run on ONNX Runtime instead of PyTorch, the papers are downloaded from arXiv and the ChromaDB index is built at image build time, and the MLOps packages are optional. The project previously ran on AWS ECS Fargate via ECR; that pipeline is kept in `.github/workflows/deploy-aws.yml` as a manual workflow.
 
-AgentMind is a production-grade agentic RAG system that **reasons before retrieving** — it decides what to look up, judges whether the retrieved context is good enough, and loops back to refine its search if it isn't. Built over 10 days as a structured engineering challenge, it progresses from a minimal 3-node state machine to a fully Dockerized REST API with streaming, LangSmith observability, and two distinct RAG strategies: Corrective RAG (CRAG) and Self-RAG with reflection scoring.
+AgentMind is a production-grade agentic RAG system that **reasons before retrieving** — it decides what to look up, judges whether the retrieved context is good enough, and loops back to refine its search if it isn't. Built incrementally over several months, it progresses from a minimal 3-node state machine to a fully Dockerized REST API with streaming, LangSmith observability, and two distinct RAG strategies: Corrective RAG (CRAG) and Self-RAG with reflection scoring.
 
 ## Architecture
 
@@ -119,15 +119,15 @@ graph TB
 
 ```
 agentmind/
-  main1.py          # Day 1  — Minimal 3-node LangGraph pipeline (state machine basics)
-  main2.py          # Day 2  — Basic agentic RAG with conditional retrieval routing
-  main3.py          # Day 3  — Multi-tool agent: retrieval + web search + calculator
-  main4.py          # Day 4  — Corrective RAG (CRAG): chunk grading + web fallback
-  main5.py          # Day 5  — Self-RAG: reflection scoring + answer regeneration
-  main6.py          # Day 6  — LangSmith tracing on every node with @traceable
-  main7.py          # Day 7  — FastAPI entry point; uvicorn startup with ASCII banner
-  main8.py          # Day 8  — Terminal streaming: spinner during retrieval, tokens live
-  api.py            # Day 7/8 — FastAPI app: CRAG as REST + SSE streaming endpoint
+  main1.py          # Minimal 3-node LangGraph pipeline (state machine basics)
+  main2.py          # Basic agentic RAG with conditional retrieval routing
+  main3.py          # Multi-tool agent: retrieval + web search + calculator
+  main4.py          # Corrective RAG (CRAG): chunk grading + web fallback
+  main5.py          # Self-RAG: reflection scoring + answer regeneration
+  main6.py          # LangSmith tracing on every node with @traceable
+  main7.py          # FastAPI entry point; uvicorn startup with ASCII banner
+  main8.py          # Terminal streaming: spinner during retrieval, tokens live
+  api.py            # FastAPI app: CRAG as REST + SSE streaming endpoint
   embeddings.py     # all-MiniLM-L6-v2 on ONNX Runtime (LangChain Embeddings adapter)
   tracing.py        # LangSmith init and @trace_step decorator
   Dockerfile        # python:3.11-slim; papers, ONNX model and index baked in
@@ -141,7 +141,7 @@ agentmind/
   .env              # API keys (gitignored)
 ```
 
-## Results — Self-RAG Reflection Scores (Day 5)
+## Results — Self-RAG Reflection Scores
 
 Self-RAG grades every answer on three axes before returning it: **groundedness** (is the answer supported by context?), **relevance** (does it address the question?), and **completeness** (is it thorough?). Scores below 0.7 trigger regeneration (max 2×).
 
@@ -215,7 +215,7 @@ docker run -p 8000:8000 \
 # Required
 GROQ_API_KEY=your_groq_api_key_here
 
-# Optional — LangSmith tracing (Day 6)
+# Optional — LangSmith tracing
 LANGCHAIN_API_KEY=your_langsmith_key
 LANGCHAIN_TRACING_V2=true
 LANGCHAIN_PROJECT=agentmind
@@ -224,16 +224,16 @@ LANGCHAIN_PROJECT=agentmind
 ## Running
 
 ```bash
-# Day 1 — minimal pipeline
+# Minimal pipeline
 python main1.py
 
-# Day 5 — Self-RAG with reflection scoring
+# Self-RAG with reflection scoring
 python main5.py
 
-# Day 7 — start the REST API (http://localhost:8000)
+# Start the REST API (http://localhost:8000)
 python main7.py
 
-# Day 8 — terminal streaming demo
+# Terminal streaming demo
 python main8.py
 ```
 

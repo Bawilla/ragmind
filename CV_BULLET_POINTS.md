@@ -12,7 +12,7 @@ For ML Engineer / AI Engineer roles (Germany focus).
 
 - **Integrated** a multi-stage retrieval strategy combining dense vector search (HuggingFace `all-MiniLM-L6-v2`, ChromaDB) with DuckDuckGo web fallback and LLM-driven query rewriting, cutting irrelevant-context responses by routing each request through a graded CRAG decision graph
 
-- **Designed** a 10-day incremental build programme (state machine → agentic RAG → multi-tool agent → CRAG → Self-RAG → tracing → API → streaming → Docker → documentation), demonstrating end-to-end delivery of a research concept to a production-ready, observable, containerised service
+- **Designed** an incremental, staged build programme (state machine → agentic RAG → multi-tool agent → CRAG → Self-RAG → tracing → API → streaming → Docker → documentation), demonstrating end-to-end delivery of a research concept to a production-ready, observable, containerised service
 
 ---
 

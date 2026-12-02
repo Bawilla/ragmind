@@ -1,10 +1,10 @@
 """
-AgentMind — Day 8: Streaming Responses
+AgentMind — Streaming Responses
 
 Demonstrates real-time token-by-token streaming from the CRAG pipeline:
   - Spinner during retrieval and chunk-grading steps
   - Answer tokens printed immediately as they arrive via LLM.stream()
-  - Same CRAG routing logic as Day 4 (retrieve → grade → web_search/rewrite → answer)
+  - Same CRAG routing logic as main4.py (retrieve → grade → web_search/rewrite → answer)
 """
 
 import os
@@ -32,7 +32,7 @@ load_dotenv()
 # ---------------------------------------------------------------------------
 BASE_DIR     = os.path.dirname(__file__)
 PAPERS_DIR   = os.path.join(BASE_DIR, "papers")
-CHROMA_DIR   = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse Day 4 store
+CHROMA_DIR   = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse main4.py store
 EMBED_MODEL  = "all-MiniLM-L6-v2"
 GROQ_MODEL   = "llama-3.1-8b-instant"
 TOP_K        = 5
@@ -280,7 +280,7 @@ def main():
     ]
 
     print("\n" + "=" * 65)
-    print("  AgentMind — Day 8: Streaming Responses")
+    print("  AgentMind — Streaming Responses")
     print("=" * 65)
 
     for i, q in enumerate(questions, 1):

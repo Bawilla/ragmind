@@ -1,7 +1,7 @@
 """
 AgentMind — api.py
 
-FastAPI wrapper around the Day 4 Corrective RAG (CRAG) pipeline.
+FastAPI wrapper around the Corrective RAG (CRAG) pipeline from main4.py.
 
 Endpoints:
   POST   /ask                    — run full CRAG pipeline (blocking)
@@ -50,7 +50,7 @@ load_dotenv()
 # ---------------------------------------------------------------------------
 BASE_DIR    = os.path.dirname(__file__)
 PAPERS_DIR  = os.path.join(BASE_DIR, "papers")
-CHROMA_DIR  = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse Day 4 store
+CHROMA_DIR  = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse main4.py store
 EMBED_MODEL = "all-MiniLM-L6-v2"
 # llama-3.1-8b-instant was retired by Groq; override with the GROQ_MODEL env var
 GROQ_MODEL  = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")

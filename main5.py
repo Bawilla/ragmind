@@ -1,5 +1,5 @@
 """
-AgentMind — Day 5: Self-RAG
+AgentMind — Self-RAG
 
 Full Self-RAG loop implemented as a LangGraph graph:
 
@@ -510,7 +510,7 @@ def main():
     ]
 
     print("\n" + "=" * 65)
-    print("  AgentMind — Day 5: Self-RAG")
+    print("  AgentMind — Self-RAG")
     print("=" * 65)
 
     for i, q in enumerate(questions, 1):

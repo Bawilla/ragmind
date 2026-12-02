@@ -1,5 +1,5 @@
 """
-AgentMind — Day 1: Minimal LangGraph Pipeline
+AgentMind — Minimal LangGraph Pipeline
 
 Three-node graph: receive_input → process → output
 Demonstrates the basic LangGraph state machine pattern.
@@ -66,7 +66,7 @@ def main():
     }
 
     print("=" * 56)
-    print("  AgentMind — Day 1: Minimal LangGraph Pipeline")
+    print("  AgentMind — Minimal LangGraph Pipeline")
     print("=" * 56)
     print()
 

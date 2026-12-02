@@ -1,5 +1,5 @@
 """
-AgentMind — Day 3: Multi-Tool Agent
+AgentMind — Multi-Tool Agent
 
 LangGraph agent with 3 tools it can choose from:
   Tool 1 — retrieve_papers  : ChromaDB semantic search over papers/ folder
@@ -356,7 +356,7 @@ def main():
     ]
 
     print("\n" + "=" * 65)
-    print("  AgentMind — Day 3: Multi-Tool Agent")
+    print("  AgentMind — Multi-Tool Agent")
     print("=" * 65)
 
     for i, q in enumerate(questions, 1):

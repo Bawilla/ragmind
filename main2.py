@@ -1,5 +1,5 @@
 """
-AgentMind — Day 2: Basic Agentic RAG with Conditional Retrieval Routing
+AgentMind — Basic Agentic RAG with Conditional Retrieval Routing
 
 LangGraph agent with three nodes:
   decide   → LLM decides if retrieval is needed
@@ -227,7 +227,7 @@ def main():
     ]
 
     print("\n" + "=" * 60)
-    print("  AgentMind — Day 2: Basic Agentic RAG")
+    print("  AgentMind — Basic Agentic RAG")
     print("=" * 60)
 
     for i, q in enumerate(questions, 1):

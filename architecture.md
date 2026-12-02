@@ -16,7 +16,7 @@ graph TB
             EP6["POST /upload"]
         end
 
-        subgraph CRAG["LangGraph — Corrective RAG  (Day 4 / 7 / 8)"]
+        subgraph CRAG["LangGraph — Corrective RAG"]
             CR1["retrieve\n(ChromaDB similarity search)"]
             CR2["grade_chunks\n(LLM grades each chunk:\nrelevant / irrelevant / ambiguous)"]
             CR3["web_search\n(DuckDuckGo fallback)"]
@@ -31,7 +31,7 @@ graph TB
             CR4 --> CR1
         end
 
-        subgraph SELFRAG["LangGraph — Self-RAG  (Day 5)"]
+        subgraph SELFRAG["LangGraph — Self-RAG"]
             SR1["retrieve\n(ChromaDB similarity search)"]
             SR2["generate\n(Groq initial answer)"]
             SR3["reflect_retrieval\n(supported / partial / unsupported)"]

@@ -1,14 +1,14 @@
 """
-AgentMind — Day 6: CRAG + LangSmith Tracing
+AgentMind — CRAG + LangSmith Tracing
 
-Rebuilds the Day 4 Corrective RAG pipeline with full LangSmith observability:
+Rebuilds the main4.py Corrective RAG pipeline with full LangSmith observability:
   - Every retrieve call logged: query, chunks, sources
   - Every LLM call logged: prompt, response, token estimate, latency
   - Every grading decision logged: chunk text, grade, reasoning
   - Every web search logged: query, result count, snippets
   - Run URL printed after each question
 
-Graph (same as Day 4):
+Graph (same as main4.py):
   retrieve → grade_chunks → (conditional)
       ├─ any irrelevant  → web_search → answer
       ├─ all ambiguous   → rewrite_query → retrieve  (max 2×)
@@ -430,7 +430,7 @@ def main():
     ]
 
     print("\n" + "=" * 65)
-    print("  AgentMind — Day 6: CRAG + LangSmith Tracing")
+    print("  AgentMind — CRAG + LangSmith Tracing")
     print("=" * 65)
 
     for q in test_questions:

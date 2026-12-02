@@ -1,5 +1,5 @@
 """
-AgentMind — Day 7: FastAPI REST API
+AgentMind — FastAPI REST API
 
 Starts the AgentMind API server using uvicorn on port 8000.
 All CRAG logic lives in api.py — this file is the entry point.
@@ -18,7 +18,7 @@ import uvicorn
 
 BANNER = """
 ╔══════════════════════════════════════════════════════════════╗
-║            AgentMind API — Day 7: FastAPI Wrapper            ║
+║               AgentMind API — FastAPI Wrapper                ║
 ╠══════════════════════════════════════════════════════════════╣
 ║  Base URL : http://localhost:8000                            ║
 ║                                                              ║
