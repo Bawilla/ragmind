@@ -10,6 +10,15 @@ class AskRequest(BaseModel):
     session_id: str | None = None
 
 
+class CitationModel(BaseModel):
+    n: int
+    chunk_id: str
+    source: str  # paper file name, or "web"
+    page: int | None  # 0-based page index (None for web results)
+    snippet: str
+    url: str = ""
+
+
 class AskResponse(BaseModel):
     answer: str
     sources: list[str]
@@ -17,6 +26,8 @@ class AskResponse(BaseModel):
     chunk_grades: dict[str, int]
     session_id: str
     latency_ms: float
+    citations: list[CitationModel] = []
+    refused: bool = False
 
 
 class HistoryResponse(BaseModel):

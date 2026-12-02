@@ -29,6 +29,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from rag.api.schemas import (
     AskRequest,
     AskResponse,
+    CitationModel,
     DeleteResponse,
     HealthResponse,
     HistoryResponse,
@@ -146,6 +147,8 @@ def ask(req: AskRequest) -> AskResponse:
         chunk_grades=result.chunk_grades,
         session_id=session_id,
         latency_ms=result.latency_ms,
+        citations=[CitationModel.model_validate(c.to_dict()) for c in result.citations],
+        refused=result.refused,
     )
     _track(req.question, session_id, result, rt)
     return response
@@ -171,6 +174,8 @@ def _stream_events(rt: Runtime, question: str, session_id: str) -> Iterator[str]
                 "tool_used": result.tool_used,
                 "chunk_grades": result.chunk_grades,
                 "latency_ms": result.latency_ms,
+                "citations": [c.to_dict() for c in result.citations],
+                "refused": result.refused,
             }
         )
 

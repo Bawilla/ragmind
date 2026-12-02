@@ -168,6 +168,8 @@ def run_pipeline(
                 "tool_used": res.tool_used,
                 "rewrites": res.rewrite_count,
                 "refused": bool(getattr(res, "refused", False)),
+                "refusal_reason": getattr(res, "refusal_reason", ""),
+                "citations": [c.to_dict() for c in getattr(res, "citations", [])],
                 "latency_ms": res.latency_ms,
                 "tokens_in": res.usage.input_tokens,
                 "tokens_out": res.usage.output_tokens,
@@ -224,6 +226,12 @@ def build_summary(items: list[dict[str, Any]], rows: dict[str, dict[str, Any]]) 
         summary["refusal_rate_unanswerable"] = summarize([float(r["refused"]) for r in unans_gen])
     if ans_gen:
         summary["refusal_rate_answerable"] = summarize([float(r["refused"]) for r in ans_gen])
+        answered = [r for r in ans_gen if not r["refused"]]
+        if answered:
+            # share of answers with at least one valid [n] citation
+            summary["cited_answer_rate"] = summarize(
+                [float(bool(r.get("citations"))) for r in answered]
+            )
     return summary
 
 

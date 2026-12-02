@@ -29,6 +29,8 @@ OUT = ROOT / "evals" / "RESULTS.md"
 
 RETRIEVAL = ["recall@1", "recall@3", "recall@5", "mrr", "ndcg@5"]
 GENERATION = ["faithfulness", "answer_relevancy"]
+GROUNDING = ["refusal_rate_unanswerable", "refusal_rate_answerable", "cited_answer_rate"]
+GROUNDING_LABELS = ["refused (unanswerable)", "refused (answerable)", "answers with citations"]
 
 
 def load_results() -> list[dict[str, Any]]:
@@ -90,9 +92,9 @@ def golden_note(r: dict[str, Any]) -> str:
 def main_table(by: dict[str, dict[str, Any]], order: list[str]) -> list[str]:
     lines = [
         "| Config | "
-        + " | ".join(RETRIEVAL + GENERATION)
+        + " | ".join(RETRIEVAL + GENERATION + GROUNDING_LABELS)
         + " | p50 / p95 latency | tokens in / out | cost/query |",
-        "|---|" + "---|" * (len(RETRIEVAL) + len(GENERATION)) + "---|---|---|",
+        "|---|" + "---|" * (len(RETRIEVAL) + len(GENERATION) + len(GROUNDING)) + "---|---|---|",
     ]
     for name in order:
         r = by[name]
@@ -109,6 +111,7 @@ def main_table(by: dict[str, dict[str, Any]], order: list[str]) -> list[str]:
         )
         cost = f"${s['cost_usd']['mean'] * 1000:.3f} / 1k" if "cost_usd" in s else "—"
         cells = [fmt(s.get(m)) for m in RETRIEVAL + GENERATION]
+        cells += [fmt(s.get(m), 2) for m in GROUNDING]
         lines.append(f"| `{name}` | " + " | ".join(cells) + f" | {lat} | {tok} | {cost} |")
     return lines
 

@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     rrf_k: int = 60
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     web_fallback: bool = True
+    # Refuse without generating when the best retrieval score is below this (0 = off).
+    # The scale depends on the retriever (reranker: sigmoid of the cross-encoder logit).
+    refusal_threshold: float = 0.0
     web_max_results: int = 3
 
     # ── Chunking / indexing ──────────────────────────────────────────────────

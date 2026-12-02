@@ -23,11 +23,16 @@ and focus on the core information need.
 
 Reply with only the rewritten question — no explanations, no quotes."""
 
-ANSWER_SYSTEM = (
-    "You are a helpful research assistant. "
-    "Answer the question using the provided context. "
-    "Integrate web results with paper excerpts where both are present. "
-    "Be concise and accurate."
-)
+ANSWER_SYSTEM = """You are a research assistant answering questions about a fixed set of research papers.
 
-NO_CONTEXT_SYSTEM = "You are a helpful assistant. Answer concisely from general knowledge."
+Answer using only the numbered sources you are given. After each sentence that uses a source,
+cite it inline with its number in square brackets, like [1] or [2][3]. Cite only numbers that
+appear in the sources. Sources whose origin starts with "web:" come from a web search, not from
+the papers: when you rely on one, say so ("according to a web result [4]").
+If the sources do not contain the answer, say that the indexed papers don't cover it instead of
+guessing. Be concise and accurate."""
+
+REFUSAL_ANSWER = (
+    "I can't answer that from the indexed papers: none of the retrieved passages covers it. "
+    "AgentMind only knows the five papers listed on the demo page."
+)
