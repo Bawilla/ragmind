@@ -7,35 +7,35 @@ Demonstrates real-time token-by-token streaming from the CRAG pipeline:
   - Same CRAG routing logic as main4.py (retrieve → grade → web_search/rewrite → answer)
 """
 
-import os
 import glob
-import sys
-import time
-import threading
 import itertools
-from typing import TypedDict, List
+import os
+import sys
+import threading
+import time
+from typing import List
 
 import groq as _groq
+from ddgs import DDGS
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
-from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
-from ddgs import DDGS
+from langchain_groq import ChatGroq
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 load_dotenv()
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-BASE_DIR     = os.path.dirname(__file__)
-PAPERS_DIR   = os.path.join(BASE_DIR, "papers")
-CHROMA_DIR   = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse main4.py store
-EMBED_MODEL  = "all-MiniLM-L6-v2"
-GROQ_MODEL   = "llama-3.1-8b-instant"
-TOP_K        = 5
+BASE_DIR = os.path.dirname(__file__)
+PAPERS_DIR = os.path.join(BASE_DIR, "papers")
+CHROMA_DIR = os.path.join(BASE_DIR, "chroma_db_main4")  # reuse main4.py store
+EMBED_MODEL = "all-MiniLM-L6-v2"
+GROQ_MODEL = "llama-3.1-8b-instant"
+TOP_K = 5
 MAX_REWRITES = 2
 
 GRADE_PROMPT = """You are a relevance grader. Given a question and a retrieved text chunk,
@@ -60,13 +60,13 @@ class Spinner:
     _FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
     def __init__(self, message: str = ""):
-        self.message  = message
+        self.message = message
         self._running = False
         self._thread: threading.Thread | None = None
 
     def start(self) -> "Spinner":
         self._running = True
-        self._thread  = threading.Thread(target=self._spin, daemon=True)
+        self._thread = threading.Thread(target=self._spin, daemon=True)
         self._thread.start()
         return self
 
@@ -104,12 +104,12 @@ def _load_vectorstore() -> Chroma:
         docs.extend(loader.load())
     splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=100)
     chunks = splitter.split_documents(docs)
-    store  = Chroma.from_documents(chunks, embeddings, persist_directory=CHROMA_DIR)
+    store = Chroma.from_documents(chunks, embeddings, persist_directory=CHROMA_DIR)
     return store
 
 
 VECTORSTORE = _load_vectorstore()
-LLM         = ChatGroq(model=GROQ_MODEL, temperature=0)
+LLM = ChatGroq(model=GROQ_MODEL, temperature=0)
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@ def _llm_invoke(messages: list):
         except _groq.RateLimitError:
             if attempt == 2:
                 raise
-            wait = 10 * (2 ** attempt)
+            wait = 10 * (2**attempt)
             print(f"\n  [RateLimit] waiting {wait}s …")
             time.sleep(wait)
 
@@ -138,8 +138,8 @@ def run_streaming(question: str) -> None:
       - Token-by-token streaming for the final answer
     """
     original_question = question
-    current_question  = question
-    rewrite_count     = 0
+    current_question = question
+    rewrite_count = 0
 
     print(f"\n  Question: {question!r}")
 
@@ -147,9 +147,9 @@ def run_streaming(question: str) -> None:
         # ── Retrieve ──────────────────────────────────────────────────────
         spinner = Spinner(f"Retrieving top {TOP_K} chunks …").start()
         results = VECTORSTORE.similarity_search(current_question, k=TOP_K)
-        chunks  = [doc.page_content.strip() for doc in results]
+        chunks = [doc.page_content.strip() for doc in results]
         sources = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
-        pages   = [str(doc.metadata.get("page", "?")) for doc in results]
+        pages = [str(doc.metadata.get("page", "?")) for doc in results]
         spinner.stop(f"Retrieved {len(chunks)} chunks")
 
         # ── Grade chunks ──────────────────────────────────────────────────
@@ -161,19 +161,25 @@ def run_streaming(question: str) -> None:
                 HumanMessage(content=f"Question: {current_question}\n\nChunk:\n{chunk[:600]}"),
             ]
             response = _llm_invoke(messages)
-            raw   = response.content.strip().lower()
-            grade = ("irrelevant" if "irrelevant" in raw
-                     else "ambiguous" if "ambiguous" in raw
-                     else "relevant")
+            raw = response.content.strip().lower()
+            grade = (
+                "irrelevant"
+                if "irrelevant" in raw
+                else "ambiguous"
+                if "ambiguous" in raw
+                else "relevant"
+            )
             grades.append(grade)
             spinner.stop(f"Chunk {i} [{src}] → {grade.upper()}")
 
         # ── Route ─────────────────────────────────────────────────────────
         has_irrelevant = any(g == "irrelevant" for g in grades)
-        all_ambiguous  = all(g == "ambiguous"  for g in grades)
+        all_ambiguous = all(g == "ambiguous" for g in grades)
 
         if all_ambiguous and rewrite_count < MAX_REWRITES:
-            spinner = Spinner(f"All ambiguous — rewriting query (attempt {rewrite_count + 1}) …").start()
+            spinner = Spinner(
+                f"All ambiguous — rewriting query (attempt {rewrite_count + 1}) …"
+            ).start()
             messages = [
                 SystemMessage(content=REWRITE_PROMPT),
                 HumanMessage(content=f"Original: {original_question}\nCurrent: {current_question}"),
@@ -182,7 +188,7 @@ def run_streaming(question: str) -> None:
             current_question = response.content.strip().strip('"').strip("'")
             rewrite_count += 1
             spinner.stop(f"Rewritten → {current_question!r}")
-            continue   # loop back to retrieve
+            continue  # loop back to retrieve
 
         web_context = ""
         if has_irrelevant or (all_ambiguous and rewrite_count >= MAX_REWRITES):
@@ -196,14 +202,14 @@ def run_streaming(question: str) -> None:
                 spinner.stop(f"Web search error: {exc}")
             if web_results:
                 web_context = "\n\n".join(
-                    f"[Web {i}] {r.get('title','')}\n{r.get('body','')}"
+                    f"[Web {i}] {r.get('title', '')}\n{r.get('body', '')}"
                     for i, r in enumerate(web_results, 1)
                 )
                 spinner.stop(f"Got {len(web_results)} web results")
             else:
                 spinner.stop("No web results")
 
-        break   # exit retrieval/grading loop
+        break  # exit retrieval/grading loop
 
     # ── Build context ──────────────────────────────────────────────────────
     kept_parts = [
@@ -230,7 +236,7 @@ def run_streaming(question: str) -> None:
         user_content = f"Context:\n{combined}\n\nQuestion: {original_question}"
     else:
         system_prompt = "You are a helpful assistant. Answer concisely from general knowledge."
-        user_content  = original_question
+        user_content = original_question
 
     messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
 
@@ -240,7 +246,7 @@ def run_streaming(question: str) -> None:
     full_answer = ""
     t0 = time.perf_counter()
 
-    time.sleep(5)   # rate-limit pre-call delay
+    time.sleep(5)  # rate-limit pre-call delay
     try:
         for chunk in LLM.stream(messages):
             token = chunk.content
@@ -261,9 +267,9 @@ def run_streaming(question: str) -> None:
     grade_counts = {g: grades.count(g) for g in ("relevant", "irrelevant", "ambiguous")}
     has_rag = any(g != "irrelevant" for g in grades)
     has_web = bool(web_context)
-    tool    = "both" if (has_rag and has_web) else "web_search" if has_web else "retrieval"
+    tool = "both" if (has_rag and has_web) else "web_search" if has_web else "retrieval"
 
-    print(f"\n\n  ── Summary ──────────────────────────────────────────────────")
+    print("\n\n  ── Summary ──────────────────────────────────────────────────")
     print(f"  Tool used    : {tool}")
     print(f"  Chunk grades : {grade_counts}")
     print(f"  Rewrites     : {rewrite_count}")

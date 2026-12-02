@@ -1,18 +1,11 @@
 # AgentMind — docker-compose
 #
-# Usage:
-#   docker-compose up --build      # first run — builds image and starts
-#   docker-compose up -d           # detached
-#   docker-compose down            # stop and remove containers
-#   docker-compose logs -f         # tail logs
+# Runs the same image Render deploys (papers, ONNX model and index are baked in
+# at build time), capped at Render free's 512 MB.
 #
-# Requires a .env file in the same directory with at minimum:
-#   GROQ_API_KEY=your_key_here
-#   LANGCHAIN_API_KEY=...          # optional — only needed for LangSmith tracing
-#   LANGCHAIN_TRACING_V2=true      # optional
-#   LANGCHAIN_PROJECT=agentmind    # optional
-
-version: "3.9"
+#   cp .env.example .env    # then fill in GROQ_API_KEY
+#   docker compose up --build
+#   open http://localhost:10000
 
 services:
   agentmind:
@@ -22,19 +15,8 @@ services:
     image: agentmind:latest
     container_name: agentmind_api
     ports:
-      - "8000:8000"
+      - "10000:10000"
     env_file:
       - .env
-    volumes:
-      # PDFs — add new papers here without rebuilding the image
-      - ./papers:/app/papers:ro
-      # ChromaDB index — persists across container restarts
-      - ./chroma_db_main4:/app/chroma_db_main4
+    mem_limit: 512m
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 30s
-      timeout: 10s
-      start_period: 60s
-      retries: 3

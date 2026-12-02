@@ -14,25 +14,25 @@ Manual drift check:
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 # ── Paths ──────────────────────────────────────────────────────────────────
-_HERE       = os.path.dirname(os.path.abspath(__file__))
-QUERY_LOG   = os.path.join(_HERE, "query_log.jsonl")
-REPORT_DIR  = os.path.join(_HERE, "reports")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+QUERY_LOG = os.path.join(_HERE, "query_log.jsonl")
+REPORT_DIR = os.path.join(_HERE, "reports")
 
 # ── Thresholds ─────────────────────────────────────────────────────────────
-DRIFT_THRESHOLD = 0.3    # alert if any feature drift score exceeds this
-TRIGGER_EVERY   = 50     # run drift check every N queries
-REFERENCE_SIZE  = 100    # rows used as reference window
-CURRENT_SIZE    = 100    # rows used as current window
+DRIFT_THRESHOLD = 0.3  # alert if any feature drift score exceeds this
+TRIGGER_EVERY = 50  # run drift check every N queries
+REFERENCE_SIZE = 100  # rows used as reference window
+CURRENT_SIZE = 100  # rows used as current window
 
 
 def log_query(
-    question:   str,
-    answer:     str,
+    question: str,
+    answer: str,
     latency_ms: float,
-    tool_used:  str,
+    tool_used: str,
 ) -> None:
     """
     Append one query record to query_log.jsonl.
@@ -41,19 +41,19 @@ def log_query(
     os.makedirs(REPORT_DIR, exist_ok=True)
 
     record = {
-        "timestamp":       datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "question_length": len(question),
-        "answer_length":   len(answer),
-        "latency_ms":      latency_ms,
-        "tool_used":       tool_used,
-        "question":        question,
+        "answer_length": len(answer),
+        "latency_ms": latency_ms,
+        "tool_used": tool_used,
+        "question": question,
     }
 
     with open(QUERY_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
 
     # Count lines to decide whether to trigger a drift check
-    with open(QUERY_LOG, "r", encoding="utf-8") as f:
+    with open(QUERY_LOG, encoding="utf-8") as f:
         total = sum(1 for _ in f)
 
     if total > 0 and total % TRIGGER_EVERY == 0:
@@ -65,7 +65,7 @@ def _load_log() -> list:
     """Return all records from query_log.jsonl as a list of dicts."""
     if not os.path.exists(QUERY_LOG):
         return []
-    with open(QUERY_LOG, "r", encoding="utf-8") as f:
+    with open(QUERY_LOG, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
@@ -82,8 +82,9 @@ def run_drift_check() -> None:
     try:
         import pandas as pd
         from evidently.report import Report
+
         try:
-            from evidently.metric_preset import DataDriftPreset   # Evidently 0.2–0.4.x
+            from evidently.metric_preset import DataDriftPreset  # Evidently 0.2–0.4.x
         except ImportError:
             from evidently.metrics.presets import DataDriftPreset  # Evidently 0.4.x+
     except ImportError:
@@ -100,29 +101,29 @@ def run_drift_check() -> None:
     df = pd.DataFrame(records)[features]
 
     reference = df.iloc[-(REFERENCE_SIZE + CURRENT_SIZE) : -CURRENT_SIZE].reset_index(drop=True)
-    current   = df.iloc[-CURRENT_SIZE:].reset_index(drop=True)
+    current = df.iloc[-CURRENT_SIZE:].reset_index(drop=True)
 
     report = Report(metrics=[DataDriftPreset()])
     report.run(reference_data=reference, current_data=current)
 
-    ts        = datetime.now().strftime("%Y%m%d_%H%M%S")
-    out_path  = os.path.join(REPORT_DIR, f"drift_report_{ts}.html")
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    out_path = os.path.join(REPORT_DIR, f"drift_report_{ts}.html")
     report.save_html(out_path)
     print(f"[DriftMonitor] Report saved → {out_path}")
 
     # Extract drift scores and alert if any exceed threshold
-    result       = report.as_dict()
+    result = report.as_dict()
     metrics_list = result.get("metrics", [])
     first_result = metrics_list[0].get("result", {}) if metrics_list else {}
     drift_results = (
-        first_result.get("drift_by_columns")    # Evidently 0.2–0.4.x
-        or first_result.get("drift", {})        # Evidently 0.4.x+ fallback
+        first_result.get("drift_by_columns")  # Evidently 0.2–0.4.x
+        or first_result.get("drift", {})  # Evidently 0.4.x+ fallback
     )
 
     if drift_results:
         alerted = False
         for col, stats in drift_results.items():
-            score  = stats.get("drift_score", 0.0)
+            score = stats.get("drift_score", 0.0)
             status = "DRIFT" if stats.get("drift_detected", False) else "ok"
             print(f"  {col:25s}  score={score:.3f}  [{status}]")
             if score > DRIFT_THRESHOLD:

@@ -1,0 +1,48 @@
+[project]
+name = "agentmind"
+version = "0.1.0"
+description = "Agentic Corrective RAG over research papers: LangGraph + FastAPI + ChromaDB + Groq"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Jamson Ujang" }]
+license = { text = "MIT" }
+# Runtime dependencies are pinned in requirements.txt (dev tools in requirements-dev.txt,
+# optional MLOps extras in requirements-monitoring.txt).
+
+[project.urls]
+Repository = "https://github.com/Bawilla/agentmind"
+Demo = "https://agentmind-h2h5.onrender.com"
+
+# ── Ruff: lint + format ──────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".venv*", "venv", "chroma_db*", "papers", "mlruns"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # line length is handled by the formatter; long strings/prompts are fine
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File", "fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"archive/*" = ["B", "UP", "E402", "F841"]  # frozen prototypes: formatted, not modernised
+"tests/*" = ["E402"]
+
+# ── Mypy: lenient to start, tightened per module later ──────────────────────
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+check_untyped_defs = false
+warn_unused_ignores = true
+exclude = ['^archive/', '^venv/', '^\.venv']
+
+# ── Pytest ───────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]

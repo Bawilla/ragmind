@@ -14,14 +14,13 @@ chroma_db*/
 # Secrets — passed via env_file at runtime
 .env
 
-# Day scripts — only api.py, tracing.py, main7.py are needed in the container
-main1.py
-main2.py
-main3.py
-main4.py
-main5.py
-main6.py
-main8.py
+# Archived prototypes and dev tooling — not used by the app
+archive/
+evals/
+tests/
+Makefile
+.pre-commit-config.yaml
+requirements-dev.txt
 
 # Git metadata
 .git/

@@ -6,7 +6,8 @@ Demonstrates the basic LangGraph state machine pattern.
 """
 
 from typing import TypedDict
-from langgraph.graph import StateGraph, END
+
+from langgraph.graph import END, StateGraph
 
 
 # ---------------------------------------------------------------------------

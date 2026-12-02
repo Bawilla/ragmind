@@ -12,64 +12,63 @@ Endpoints:
   POST   /upload                 — add a PDF to ChromaDB at runtime
 """
 
+import glob
+import json
 import os
 import re
-import glob
+import tempfile
 import time
 import uuid
-import json
-import tempfile
+from collections.abc import Generator
 from contextlib import asynccontextmanager
-from typing import TypedDict, List, Dict, Optional, Generator
+from typing import TypedDict
 
 import groq as _groq
+from ddgs import DDGS
 from dotenv import load_dotenv
-
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.vectorstores import Chroma
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_groq import ChatGroq
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
 
 import mlflow_tracker
 import sagemaker_tracker
-from monitoring import drift_monitor
-
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from embeddings import OnnxMiniLMEmbeddings
-from langchain_community.vectorstores import Chroma
-from langchain_groq import ChatGroq
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import StateGraph, END
-from ddgs import DDGS
+from monitoring import drift_monitor
 
 load_dotenv()
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-BASE_DIR    = os.path.dirname(__file__)
-PAPERS_DIR  = os.path.join(BASE_DIR, "papers")
-CHROMA_DIR  = os.path.join(BASE_DIR, "chroma_db_main4")   # reuse main4.py store
+BASE_DIR = os.path.dirname(__file__)
+PAPERS_DIR = os.path.join(BASE_DIR, "papers")
+CHROMA_DIR = os.path.join(BASE_DIR, "chroma_db_main4")  # reuse main4.py store
 EMBED_MODEL = "all-MiniLM-L6-v2"
 # llama-3.1-8b-instant was retired by Groq; override with the GROQ_MODEL env var
-GROQ_MODEL  = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
-TOP_K       = 5
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+TOP_K = 5
 MAX_REWRITES = 2
-STATIC_DIR  = os.path.join(BASE_DIR, "static")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
 # Off by default so strangers can't add PDFs to the public demo's index.
 ENABLE_UPLOAD = os.getenv("ENABLE_UPLOAD", "false").lower() == "true"
 
 # ---------------------------------------------------------------------------
 # Global singletons (initialised in lifespan)
 # ---------------------------------------------------------------------------
-VECTORSTORE: Optional[Chroma] = None
-EMBEDDINGS: Optional[OnnxMiniLMEmbeddings] = None
-LLM: Optional[ChatGroq] = None
-CRAG_APP = None                          # compiled LangGraph
+VECTORSTORE: Chroma | None = None
+EMBEDDINGS: OnnxMiniLMEmbeddings | None = None
+LLM: ChatGroq | None = None
+CRAG_APP = None  # compiled LangGraph
 
 # In-memory session store: session_id → list of {"question": ..., "answer": ...}
-SESSION_STORE: Dict[str, List[dict]] = {}
+SESSION_STORE: dict[str, list[dict]] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -77,28 +76,33 @@ SESSION_STORE: Dict[str, List[dict]] = {}
 # ---------------------------------------------------------------------------
 class AskRequest(BaseModel):
     question: str
-    session_id: Optional[str] = None
+    session_id: str | None = None
+
 
 class AskResponse(BaseModel):
     answer: str
-    sources: List[str]
+    sources: list[str]
     tool_used: str
-    chunk_grades: Dict[str, int]
+    chunk_grades: dict[str, int]
     session_id: str
     latency_ms: float
 
+
 class HistoryResponse(BaseModel):
     session_id: str
-    exchanges: List[Dict[str, str]]
+    exchanges: list[dict[str, str]]
+
 
 class DeleteResponse(BaseModel):
     status: str
     session_id: str
 
+
 class HealthResponse(BaseModel):
     status: str
     model: str
     vectorstore: str
+
 
 class UploadResponse(BaseModel):
     filename: str
@@ -110,16 +114,16 @@ class UploadResponse(BaseModel):
 # CRAG state schema
 # ---------------------------------------------------------------------------
 class AgentState(TypedDict):
-    question:          str
+    question: str
     original_question: str
-    rewrite_count:     int
-    chunks:            List[str]
-    chunk_sources:     List[str]
-    chunk_pages:       List[str]   # page numbers for sources response
-    grades:            List[str]
-    relevant_context:  str
-    web_context:       str
-    answer:            str
+    rewrite_count: int
+    chunks: list[str]
+    chunk_sources: list[str]
+    chunk_pages: list[str]  # page numbers for sources response
+    grades: list[str]
+    relevant_context: str
+    web_context: str
+    answer: str
 
 
 # ---------------------------------------------------------------------------
@@ -137,7 +141,7 @@ def _llm_invoke(messages: list, max_attempts: int = 4):
         except _groq.RateLimitError:
             if attempt == max_attempts - 1:
                 raise
-            wait = 5 * (2 ** attempt)
+            wait = 5 * (2**attempt)
             print(f"  [RateLimit] Groq rate limit — waiting {wait}s …")
             time.sleep(wait)
 
@@ -157,12 +161,12 @@ Reply with ONLY a JSON array of exactly N strings, in chunk order, for example:
 ["relevant", "ambiguous", "irrelevant"]"""
 
 
-def _parse_grades(raw: str, n: int) -> Optional[List[str]]:
+def _parse_grades(raw: str, n: int) -> list[str] | None:
     """Turn the grader's reply into n labels, or None if it can't be trusted."""
     try:
         start, end = raw.index("["), raw.rindex("]") + 1
         labels = [str(x).strip().lower() for x in json.loads(raw[start:end])]
-        if len(labels) == n and all(l in GRADE_LABELS for l in labels):
+        if len(labels) == n and all(lbl in GRADE_LABELS for lbl in labels):
             return labels
     except (ValueError, json.JSONDecodeError):
         pass
@@ -172,10 +176,12 @@ def _parse_grades(raw: str, n: int) -> Optional[List[str]]:
 
 
 def _grade_one(question: str, chunk: str) -> str:
-    response = _llm_invoke([
-        SystemMessage(content=GRADE_PROMPT),
-        HumanMessage(content=f"Question: {question}\n\nChunk:\n{chunk[:600]}"),
-    ])
+    response = _llm_invoke(
+        [
+            SystemMessage(content=GRADE_PROMPT),
+            HumanMessage(content=f"Question: {question}\n\nChunk:\n{chunk[:600]}"),
+        ]
+    )
     raw = response.content.strip().lower()
     if "irrelevant" in raw:
         return "irrelevant"
@@ -184,15 +190,17 @@ def _grade_one(question: str, chunk: str) -> str:
     return "relevant"
 
 
-def _grade_batch(question: str, chunks: List[str]) -> List[str]:
+def _grade_batch(question: str, chunks: list[str]) -> list[str]:
     """Grade all chunks in a single LLM call; fall back to one call per chunk."""
     if not chunks:
         return []
     numbered = "\n\n".join(f"[Chunk {i}]\n{c[:600]}" for i, c in enumerate(chunks, 1))
-    response = _llm_invoke([
-        SystemMessage(content=BATCH_GRADE_PROMPT),
-        HumanMessage(content=f"Question: {question}\n\nN = {len(chunks)}\n\n{numbered}"),
-    ])
+    response = _llm_invoke(
+        [
+            SystemMessage(content=BATCH_GRADE_PROMPT),
+            HumanMessage(content=f"Question: {question}\n\nN = {len(chunks)}\n\n{numbered}"),
+        ]
+    )
     grades = _parse_grades(response.content, len(chunks))
     if grades is None:
         print("  [Grader] Batch reply unparseable — grading chunks one by one")
@@ -205,7 +213,7 @@ def _grade_batch(question: str, chunks: List[str]) -> List[str]:
 # ---------------------------------------------------------------------------
 def _load_or_build_vectorstore() -> Chroma:
     global EMBEDDINGS
-    EMBEDDINGS = OnnxMiniLMEmbeddings()   # all-MiniLM-L6-v2 on onnxruntime, no torch
+    EMBEDDINGS = OnnxMiniLMEmbeddings()  # all-MiniLM-L6-v2 on onnxruntime, no torch
 
     if os.path.exists(CHROMA_DIR) and os.listdir(CHROMA_DIR):
         print("[VectorStore] Loading existing ChromaDB from", CHROMA_DIR)
@@ -256,32 +264,32 @@ def _retrieve(state: AgentState) -> AgentState:
     print(f"\n[Node: retrieve] {label}  query={question!r}")
 
     results = VECTORSTORE.similarity_search(question, k=TOP_K)
-    chunks  = [doc.page_content.strip() for doc in results]
+    chunks = [doc.page_content.strip() for doc in results]
     sources = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
-    pages   = [str(doc.metadata.get("page", "?")) for doc in results]
+    pages = [str(doc.metadata.get("page", "?")) for doc in results]
 
-    for i, (src, pg) in enumerate(zip(sources, pages), 1):
+    for i, (src, pg) in enumerate(zip(sources, pages, strict=False), 1):
         print(f"  Chunk {i} [{src} p.{pg}]")
 
     return {
         **state,
-        "chunks":          chunks,
-        "chunk_sources":   sources,
-        "chunk_pages":     pages,
-        "grades":          [],
+        "chunks": chunks,
+        "chunk_sources": sources,
+        "chunk_pages": pages,
+        "grades": [],
         "relevant_context": "",
-        "web_context":     "",
+        "web_context": "",
     }
 
 
 def _grade_chunks(state: AgentState) -> AgentState:
     question = state["question"]
-    chunks   = state["chunks"]
-    sources  = state["chunk_sources"]
+    chunks = state["chunks"]
+    sources = state["chunk_sources"]
     print(f"\n[Node: grade_chunks]  grading {len(chunks)} chunks in one call")
 
     grades = _grade_batch(question, chunks)
-    for i, (src, grade) in enumerate(zip(sources, grades), 1):
+    for i, (src, grade) in enumerate(zip(sources, grades, strict=False), 1):
         print(f"  Chunk {i} [{src}] → {grade.upper()}")
 
     return {**state, "grades": grades}
@@ -291,7 +299,7 @@ def _route_after_grading(state: AgentState) -> str:
     grades = state["grades"]
     rewrite_count = state.get("rewrite_count", 0)
     has_irrelevant = any(g == "irrelevant" for g in grades)
-    all_ambiguous  = all(g == "ambiguous"  for g in grades)
+    all_ambiguous = all(g == "ambiguous" for g in grades)
 
     if all_ambiguous and rewrite_count < MAX_REWRITES:
         return "rewrite_query"
@@ -313,8 +321,9 @@ def _web_search(state: AgentState) -> AgentState:
         print(f"  DuckDuckGo error: {exc}")
 
     if results:
-        parts = [f"[Web {i}] {r.get('title', '')}\n{r.get('body', '')}"
-                 for i, r in enumerate(results, 1)]
+        parts = [
+            f"[Web {i}] {r.get('title', '')}\n{r.get('body', '')}" for i, r in enumerate(results, 1)
+        ]
         web_context = "\n\n".join(parts)
         print(f"  Got {len(results)} web results.")
     else:
@@ -325,8 +334,8 @@ def _web_search(state: AgentState) -> AgentState:
 
 
 def _rewrite_query(state: AgentState) -> AgentState:
-    original      = state["original_question"]
-    current       = state["question"]
+    original = state["original_question"]
+    current = state["question"]
     rewrite_count = state.get("rewrite_count", 0)
     print(f"\n[Node: rewrite_query]  attempt {rewrite_count + 1}/{MAX_REWRITES}")
 
@@ -343,14 +352,14 @@ def _rewrite_query(state: AgentState) -> AgentState:
 
 def _answer(state: AgentState) -> AgentState:
     question = state["original_question"]
-    grades   = state["grades"]
-    chunks   = state["chunks"]
-    sources  = state["chunk_sources"]
-    web_ctx  = state.get("web_context", "")
+    grades = state["grades"]
+    chunks = state["chunks"]
+    sources = state["chunk_sources"]
+    web_ctx = state.get("web_context", "")
 
     kept_parts = [
         f"[Paper chunk {i} | {src}]\n{chunk.strip()}"
-        for i, (chunk, src, grade) in enumerate(zip(chunks, sources, grades), 1)
+        for i, (chunk, src, grade) in enumerate(zip(chunks, sources, grades, strict=False), 1)
         if grade != "irrelevant"
     ]
     rag_context = "\n\n".join(kept_parts)
@@ -362,7 +371,9 @@ def _answer(state: AgentState) -> AgentState:
         sections.append("=== Web Search Results ===\n" + web_ctx)
     combined = "\n\n".join(sections)
 
-    print(f"\n[Node: answer]  kept={len(kept_parts)}/{len(grades)}, web={'yes' if web_ctx else 'no'}")
+    print(
+        f"\n[Node: answer]  kept={len(kept_parts)}/{len(grades)}, web={'yes' if web_ctx else 'no'}"
+    )
 
     if combined:
         system_prompt = (
@@ -374,7 +385,7 @@ def _answer(state: AgentState) -> AgentState:
         user_content = f"Context:\n{combined}\n\nQuestion: {question}"
     else:
         system_prompt = "You are a helpful assistant. Answer concisely from general knowledge."
-        user_content  = question
+        user_content = question
 
     messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
     response = _llm_invoke(messages)
@@ -386,11 +397,11 @@ def _answer(state: AgentState) -> AgentState:
 # ---------------------------------------------------------------------------
 def _build_graph():
     graph = StateGraph(AgentState)
-    graph.add_node("retrieve",      _retrieve)
-    graph.add_node("grade_chunks",  _grade_chunks)
-    graph.add_node("web_search",    _web_search)
+    graph.add_node("retrieve", _retrieve)
+    graph.add_node("grade_chunks", _grade_chunks)
+    graph.add_node("web_search", _web_search)
     graph.add_node("rewrite_query", _rewrite_query)
-    graph.add_node("answer",        _answer)
+    graph.add_node("answer", _answer)
 
     graph.set_entry_point("retrieve")
     graph.add_edge("retrieve", "grade_chunks")
@@ -399,9 +410,9 @@ def _build_graph():
         _route_after_grading,
         {"answer": "answer", "web_search": "web_search", "rewrite_query": "rewrite_query"},
     )
-    graph.add_edge("web_search",    "answer")
+    graph.add_edge("web_search", "answer")
     graph.add_edge("rewrite_query", "retrieve")
-    graph.add_edge("answer",        END)
+    graph.add_edge("answer", END)
     return graph.compile()
 
 
@@ -416,9 +427,11 @@ async def lifespan(app: FastAPI):
     # gpt-oss models are reasoning models: hide the reasoning so .stream() yields
     # answer tokens (langchain-groq otherwise streams only reasoning_content), and
     # keep effort low — grading/rewriting don't need long chains of thought.
-    llm_kwargs = {"reasoning_format": "hidden", "reasoning_effort": "low"} if "gpt-oss" in GROQ_MODEL else {}
-    LLM         = ChatGroq(model=GROQ_MODEL, temperature=0, **llm_kwargs)
-    CRAG_APP    = _build_graph()
+    llm_kwargs = (
+        {"reasoning_format": "hidden", "reasoning_effort": "low"} if "gpt-oss" in GROQ_MODEL else {}
+    )
+    LLM = ChatGroq(model=GROQ_MODEL, temperature=0, **llm_kwargs)
+    CRAG_APP = _build_graph()
     mlflow_tracker.init()
     sagemaker_tracker.init()
     print("[Startup] Ready.\n")
@@ -453,35 +466,38 @@ def ask(req: AskRequest):
     t0 = time.perf_counter()
 
     initial: AgentState = {
-        "question":          req.question,
+        "question": req.question,
         "original_question": req.question,
-        "rewrite_count":     0,
-        "chunks":            [],
-        "chunk_sources":     [],
-        "chunk_pages":       [],
-        "grades":            [],
-        "relevant_context":  "",
-        "web_context":       "",
-        "answer":            "",
+        "rewrite_count": 0,
+        "chunks": [],
+        "chunk_sources": [],
+        "chunk_pages": [],
+        "grades": [],
+        "relevant_context": "",
+        "web_context": "",
+        "answer": "",
     }
 
     try:
         final = CRAG_APP.invoke(initial)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 
     # Build sources list: "filename:page"
-    sources = list(dict.fromkeys(
-        f"{src}:{pg}"
-        for src, pg, grade in zip(
-            final["chunk_sources"],
-            final["chunk_pages"],
-            final["grades"],
+    sources = list(
+        dict.fromkeys(
+            f"{src}:{pg}"
+            for src, pg, grade in zip(
+                final["chunk_sources"],
+                final["chunk_pages"],
+                final["grades"],
+                strict=False,
+            )
+            if grade != "irrelevant"
         )
-        if grade != "irrelevant"
-    ))
+    )
 
     # Determine tool_used
     has_rag = any(g != "irrelevant" for g in final["grades"])
@@ -494,16 +510,18 @@ def ask(req: AskRequest):
         tool_used = "retrieval"
 
     chunk_grades = {
-        "relevant":   final["grades"].count("relevant"),
+        "relevant": final["grades"].count("relevant"),
         "irrelevant": final["grades"].count("irrelevant"),
-        "ambiguous":  final["grades"].count("ambiguous"),
+        "ambiguous": final["grades"].count("ambiguous"),
     }
 
     # Persist to session history
-    SESSION_STORE.setdefault(session_id, []).append({
-        "question": req.question,
-        "answer":   final["answer"],
-    })
+    SESSION_STORE.setdefault(session_id, []).append(
+        {
+            "question": req.question,
+            "answer": final["answer"],
+        }
+    )
 
     response = AskResponse(
         answer=final["answer"],
@@ -571,51 +589,55 @@ def _stream_crag_events(question: str, session_id: str) -> Generator[str, None, 
     """
     t0 = time.perf_counter()
     original_question = question
-    current_question  = question
-    rewrite_count     = 0
-    chunks:  List[str] = []
-    sources: List[str] = []
-    pages:   List[str] = []
-    grades:  List[str] = []
-    web_context        = ""
+    current_question = question
+    rewrite_count = 0
+    chunks: list[str] = []
+    sources: list[str] = []
+    pages: list[str] = []
+    grades: list[str] = []
+    web_context = ""
 
     # ── Retrieval / grading loop (handles query rewrites) ──────────────────
     while True:
         yield _sse({"type": "status", "message": f"Retrieving chunks for: {current_question!r}"})
         results = VECTORSTORE.similarity_search(current_question, k=TOP_K)
-        chunks  = [doc.page_content.strip() for doc in results]
+        chunks = [doc.page_content.strip() for doc in results]
         sources = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
-        pages   = [str(doc.metadata.get("page", "?")) for doc in results]
+        pages = [str(doc.metadata.get("page", "?")) for doc in results]
         yield _sse({"type": "status", "message": f"Retrieved {len(chunks)} chunks"})
 
         # Grade all chunks in one LLM call
         yield _sse({"type": "status", "message": f"Grading {len(chunks)} chunks..."})
         grades = _grade_batch(current_question, chunks)
-        for i, (src, grade) in enumerate(zip(sources, grades), 1):
+        for i, (src, grade) in enumerate(zip(sources, grades, strict=False), 1):
             yield _sse({"type": "status", "message": f"Chunk {i} [{src}]: {grade.upper()}"})
 
         # Routing decision
         has_irrelevant = any(g == "irrelevant" for g in grades)
-        all_ambiguous  = all(g == "ambiguous"  for g in grades)
+        all_ambiguous = all(g == "ambiguous" for g in grades)
 
         if all_ambiguous and rewrite_count < MAX_REWRITES:
-            yield _sse({"type": "status",
-                        "message": f"All chunks ambiguous — rewriting query (attempt {rewrite_count + 1})..."})
+            yield _sse(
+                {
+                    "type": "status",
+                    "message": f"All chunks ambiguous — rewriting query (attempt {rewrite_count + 1})...",
+                }
+            )
             messages = [
                 SystemMessage(content=REWRITE_PROMPT),
                 HumanMessage(content=f"Original: {original_question}\nCurrent: {current_question}"),
             ]
             response = _llm_invoke(messages)
             current_question = response.content.strip().strip('"').strip("'")
-            rewrite_count   += 1
+            rewrite_count += 1
             yield _sse({"type": "status", "message": f"Query rewritten to: {current_question!r}"})
-            continue   # loop back to retrieve
+            continue  # loop back to retrieve
 
         # Web search if needed
         web_context = ""
         if has_irrelevant or (all_ambiguous and rewrite_count >= MAX_REWRITES):
             yield _sse({"type": "status", "message": "Searching web (DuckDuckGo)..."})
-            web_results: List[dict] = []
+            web_results: list[dict] = []
             try:
                 ddgs = DDGS()
                 for r in ddgs.text(original_question, max_results=3):
@@ -624,19 +646,19 @@ def _stream_crag_events(question: str, session_id: str) -> Generator[str, None, 
                 yield _sse({"type": "status", "message": f"Web search error: {exc}"})
             if web_results:
                 web_context = "\n\n".join(
-                    f"[Web {i}] {r.get('title','')}\n{r.get('body','')}"
+                    f"[Web {i}] {r.get('title', '')}\n{r.get('body', '')}"
                     for i, r in enumerate(web_results, 1)
                 )
                 yield _sse({"type": "status", "message": f"Got {len(web_results)} web results"})
             else:
                 yield _sse({"type": "status", "message": "No web results returned"})
 
-        break   # exit retrieval/grading loop
+        break  # exit retrieval/grading loop
 
     # ── Build combined context ─────────────────────────────────────────────
     kept_parts = [
         f"[Paper chunk {i} | {src}]\n{chunk.strip()}"
-        for i, (chunk, src, grade) in enumerate(zip(chunks, sources, grades), 1)
+        for i, (chunk, src, grade) in enumerate(zip(chunks, sources, grades, strict=False), 1)
         if grade != "irrelevant"
     ]
     rag_context = "\n\n".join(kept_parts)
@@ -660,7 +682,7 @@ def _stream_crag_events(question: str, session_id: str) -> Generator[str, None, 
         user_content = f"Context:\n{combined}\n\nQuestion: {original_question}"
     else:
         system_prompt = "You are a helpful assistant. Answer concisely from general knowledge."
-        user_content  = original_question
+        user_content = original_question
 
     messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
 
@@ -679,32 +701,38 @@ def _stream_crag_events(question: str, session_id: str) -> Generator[str, None, 
             yield _sse({"type": "token", "content": word + " "})
 
     # ── Persist session ────────────────────────────────────────────────────
-    SESSION_STORE.setdefault(session_id, []).append({
-        "question": original_question,
-        "answer":   full_answer,
-    })
+    SESSION_STORE.setdefault(session_id, []).append(
+        {
+            "question": original_question,
+            "answer": full_answer,
+        }
+    )
 
     # ── Done event ─────────────────────────────────────────────────────────
-    final_sources = list(dict.fromkeys(
-        f"{src}:{pg}"
-        for src, pg, grade in zip(sources, pages, grades)
-        if grade != "irrelevant"
-    ))
-    has_rag   = any(g != "irrelevant" for g in grades)
-    has_web   = bool(web_context)
+    final_sources = list(
+        dict.fromkeys(
+            f"{src}:{pg}"
+            for src, pg, grade in zip(sources, pages, grades, strict=False)
+            if grade != "irrelevant"
+        )
+    )
+    has_rag = any(g != "irrelevant" for g in grades)
+    has_web = bool(web_context)
     tool_used = "both" if (has_rag and has_web) else "web_search" if has_web else "retrieval"
 
-    yield _sse({
-        "type":        "done",
-        "sources":     final_sources,
-        "tool_used":   tool_used,
-        "chunk_grades": {
-            "relevant":   grades.count("relevant"),
-            "irrelevant": grades.count("irrelevant"),
-            "ambiguous":  grades.count("ambiguous"),
-        },
-        "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
-    })
+    yield _sse(
+        {
+            "type": "done",
+            "sources": final_sources,
+            "tool_used": tool_used,
+            "chunk_grades": {
+                "relevant": grades.count("relevant"),
+                "irrelevant": grades.count("irrelevant"),
+                "ambiguous": grades.count("ambiguous"),
+            },
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+        }
+    )
 
 
 @app.post("/ask/stream")
@@ -783,14 +811,14 @@ async def upload_pdf(file: UploadFile = File(...)):
 
     try:
         loader = PyPDFLoader(tmp_path)
-        docs   = loader.load()
+        docs = loader.load()
 
         # Stamp the real filename in metadata so sources are readable
         for doc in docs:
             doc.metadata["source"] = file.filename
 
         splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=100)
-        chunks   = splitter.split_documents(docs)
+        chunks = splitter.split_documents(docs)
 
         VECTORSTORE.add_documents(chunks)
         print(f"[Upload] Added {len(chunks)} chunks from {file.filename}")

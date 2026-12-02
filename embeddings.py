@@ -12,8 +12,6 @@ The ONNX model (~80 MB) is downloaded on first use to ~/.cache/chroma/; the
 Dockerfile triggers that at build time.
 """
 
-from typing import List
-
 from langchain_core.embeddings import Embeddings
 
 
@@ -26,10 +24,10 @@ class OnnxMiniLMEmbeddings(Embeddings):
         # CPU only: skips probing for CUDA/DirectML providers at startup.
         self._fn = ONNXMiniLM_L6_V2(preferred_providers=["CPUExecutionProvider"])
 
-    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
         return [[float(x) for x in vec] for vec in self._fn(list(texts))]
 
-    def embed_query(self, text: str) -> List[float]:
+    def embed_query(self, text: str) -> list[float]:
         return self.embed_documents([text])[0]

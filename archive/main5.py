@@ -18,55 +18,55 @@ Nodes:
   answer              — Final output node with all reflection scores
 """
 
-import os
 import glob
+import os
 import re
 import time
-from typing import TypedDict, List
+from typing import List, TypedDict
 
 import groq as _groq
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
-from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import StateGraph, END
+from langchain_groq import ChatGroq
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langgraph.graph import END, StateGraph
 
 load_dotenv()
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-PAPERS_DIR       = os.path.join(os.path.dirname(__file__), "papers")
-CHROMA_DIR       = os.path.join(os.path.dirname(__file__), "chroma_db_main5")
-EMBED_MODEL      = "all-MiniLM-L6-v2"
-GROQ_MODEL       = "llama-3.1-8b-instant"
-TOP_K            = 5
-MAX_RETRIEVAL_RETRIES  = 2   # max times we re-retrieve on unsupported
-MAX_REGEN_ATTEMPTS     = 2   # max regeneration passes
-SCORE_THRESHOLD        = 0.7
+PAPERS_DIR = os.path.join(os.path.dirname(__file__), "papers")
+CHROMA_DIR = os.path.join(os.path.dirname(__file__), "chroma_db_main5")
+EMBED_MODEL = "all-MiniLM-L6-v2"
+GROQ_MODEL = "llama-3.1-8b-instant"
+TOP_K = 5
+MAX_RETRIEVAL_RETRIES = 2  # max times we re-retrieve on unsupported
+MAX_REGEN_ATTEMPTS = 2  # max regeneration passes
+SCORE_THRESHOLD = 0.7
 
 
 # ---------------------------------------------------------------------------
 # State schema
 # ---------------------------------------------------------------------------
 class AgentState(TypedDict):
-    question:           str         # current (possibly rewritten) query
-    original_question:  str         # never modified
-    retrieval_retries:  int         # how many times we've re-retrieved
-    regen_count:        int         # how many times we've regenerated
-    chunks:             List[str]   # page_content of retrieved chunks
-    chunk_sources:      List[str]   # filename per chunk
-    context:            str         # formatted context passed to generator
-    answer:             str         # current generated answer
-    retrieval_score:    str         # "supported" | "unsupported" | "partial"
-    retrieval_reason:   str         # LLM reasoning for retrieval score
-    groundedness:       float       # 0.0 – 1.0
-    relevance:          float       # 0.0 – 1.0
-    completeness:       float       # 0.0 – 1.0
-    weak_dimensions:    List[str]   # dimensions that scored below threshold
+    question: str  # current (possibly rewritten) query
+    original_question: str  # never modified
+    retrieval_retries: int  # how many times we've re-retrieved
+    regen_count: int  # how many times we've regenerated
+    chunks: List[str]  # page_content of retrieved chunks
+    chunk_sources: List[str]  # filename per chunk
+    context: str  # formatted context passed to generator
+    answer: str  # current generated answer
+    retrieval_score: str  # "supported" | "unsupported" | "partial"
+    retrieval_reason: str  # LLM reasoning for retrieval score
+    groundedness: float  # 0.0 – 1.0
+    relevance: float  # 0.0 – 1.0
+    completeness: float  # 0.0 – 1.0
+    weak_dimensions: List[str]  # dimensions that scored below threshold
 
 
 # ---------------------------------------------------------------------------
@@ -119,7 +119,7 @@ def _llm_invoke(messages: list):
         except _groq.RateLimitError:
             if attempt == 2:
                 raise
-            wait = 10 * (2 ** attempt)
+            wait = 10 * (2**attempt)
             print(f"  [RateLimit] Groq rate limit hit — waiting {wait}s …")
             time.sleep(wait)
 
@@ -135,7 +135,7 @@ def _parse_float(text: str, key: str) -> float:
         val = float(m.group(1))
         # Accept values in 0-1 or 0-10 range
         return round(val / 10.0, 2) if val > 1.0 else round(val, 2)
-    return 0.5   # neutral default when parsing fails
+    return 0.5  # neutral default when parsing fails
 
 
 # ---------------------------------------------------------------------------
@@ -143,7 +143,7 @@ def _parse_float(text: str, key: str) -> float:
 # ---------------------------------------------------------------------------
 def retrieve(state: AgentState) -> AgentState:
     question = state["question"]
-    retry    = state.get("retrieval_retries", 0)
+    retry = state.get("retrieval_retries", 0)
 
     label = f"(retry #{retry})" if retry > 0 else ""
     print(f"\n[Node: retrieve] {label}")
@@ -151,7 +151,7 @@ def retrieve(state: AgentState) -> AgentState:
     print(f"  Fetching top {TOP_K} chunks from ChromaDB …")
 
     results = VECTORSTORE.similarity_search(question, k=TOP_K)
-    chunks  = [doc.page_content.strip() for doc in results]
+    chunks = [doc.page_content.strip() for doc in results]
     sources = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
 
     context_parts = []
@@ -164,17 +164,17 @@ def retrieve(state: AgentState) -> AgentState:
 
     return {
         **state,
-        "chunks":         chunks,
-        "chunk_sources":  sources,
-        "context":        context,
+        "chunks": chunks,
+        "chunk_sources": sources,
+        "context": context,
         # reset downstream scores on each fresh retrieval
-        "answer":             "",
-        "retrieval_score":    "",
-        "retrieval_reason":   "",
-        "groundedness":       0.0,
-        "relevance":          0.0,
-        "completeness":       0.0,
-        "weak_dimensions":    [],
+        "answer": "",
+        "retrieval_score": "",
+        "retrieval_reason": "",
+        "groundedness": 0.0,
+        "relevance": 0.0,
+        "completeness": 0.0,
+        "weak_dimensions": [],
     }
 
 
@@ -183,8 +183,8 @@ def retrieve(state: AgentState) -> AgentState:
 # ---------------------------------------------------------------------------
 def generate(state: AgentState) -> AgentState:
     question = state["original_question"]
-    context  = state["context"]
-    regen    = state.get("regen_count", 0)
+    context = state["context"]
+    regen = state.get("regen_count", 0)
 
     label = f"(regen #{regen})" if regen > 0 else "(initial)"
     print(f"\n[Node: generate] {label}")
@@ -225,9 +225,9 @@ REASON: <one sentence explanation>"""
 
 def reflect_retrieval(state: AgentState) -> AgentState:
     question = state["original_question"]
-    context  = state["context"]
+    context = state["context"]
 
-    print(f"\n[Node: reflect_retrieval]")
+    print("\n[Node: reflect_retrieval]")
 
     messages = [
         SystemMessage(content=REFLECT_RETRIEVAL_PROMPT),
@@ -236,7 +236,7 @@ def reflect_retrieval(state: AgentState) -> AgentState:
     response = _llm_invoke(messages)
     text = response.content.strip()
 
-    score  = "partial"   # safe default
+    score = "partial"  # safe default
     reason = ""
     for line in text.splitlines():
         if line.upper().startswith("SCORE:"):
@@ -260,7 +260,7 @@ def reflect_retrieval(state: AgentState) -> AgentState:
 # Routing after reflect_retrieval
 # ---------------------------------------------------------------------------
 def route_after_retrieval_reflection(state: AgentState) -> str:
-    score   = state["retrieval_score"]
+    score = state["retrieval_score"]
     retries = state.get("retrieval_retries", 0)
 
     print(f"\n[Routing: retrieval] score={score!r}, retries={retries}")
@@ -284,9 +284,9 @@ Reply with only the rewritten question — no explanations, no quotes."""
 
 
 def re_retrieve(state: AgentState) -> AgentState:
-    original  = state["original_question"]
-    current   = state["question"]
-    retries   = state.get("retrieval_retries", 0)
+    original = state["original_question"]
+    current = state["question"]
+    retries = state.get("retrieval_retries", 0)
 
     print(f"\n[Node: re_retrieve]  (attempt {retries + 1}/{MAX_RETRIEVAL_RETRIES})")
     print(f"  Current query : {current!r}")
@@ -303,11 +303,11 @@ def re_retrieve(state: AgentState) -> AgentState:
     new_state = {**state, "question": new_q, "retrieval_retries": retries + 1}
 
     # Inline retrieval so the graph edge goes back to reflect_retrieval
-    results  = VECTORSTORE.similarity_search(new_q, k=TOP_K)
-    chunks   = [doc.page_content.strip() for doc in results]
-    sources  = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
+    results = VECTORSTORE.similarity_search(new_q, k=TOP_K)
+    chunks = [doc.page_content.strip() for doc in results]
+    sources = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
     ctx_parts = [f"[{i}] ({src})\n{c}" for i, (src, c) in enumerate(zip(sources, chunks), 1)]
-    context  = "\n\n".join(ctx_parts)
+    context = "\n\n".join(ctx_parts)
 
     for i, (src, chunk) in enumerate(zip(sources, chunks), 1):
         preview = chunk[:100].replace("\n", " ")
@@ -315,10 +315,10 @@ def re_retrieve(state: AgentState) -> AgentState:
 
     return {
         **new_state,
-        "chunks":         chunks,
-        "chunk_sources":  sources,
-        "context":        context,
-        "answer":         "",
+        "chunks": chunks,
+        "chunk_sources": sources,
+        "context": context,
+        "answer": "",
     }
 
 
@@ -340,9 +340,9 @@ COMPLETENESS: <score>"""
 
 def reflect_answer(state: AgentState) -> AgentState:
     question = state["original_question"]
-    context  = state["context"]
-    answer   = state["answer"]
-    regen    = state.get("regen_count", 0)
+    context = state["context"]
+    answer = state["answer"]
+    regen = state.get("regen_count", 0)
 
     print(f"\n[Node: reflect_answer]  (regen_count={regen})")
 
@@ -363,8 +363,11 @@ def reflect_answer(state: AgentState) -> AgentState:
     r = _parse_float(text, "relevance")
     c = _parse_float(text, "completeness")
 
-    weak = [dim for dim, score in [("groundedness", g), ("relevance", r), ("completeness", c)]
-            if score < SCORE_THRESHOLD]
+    weak = [
+        dim
+        for dim, score in [("groundedness", g), ("relevance", r), ("completeness", c)]
+        if score < SCORE_THRESHOLD
+    ]
 
     print(f"  Groundedness : {g:.2f}  {'✓' if g >= SCORE_THRESHOLD else '✗'}")
     print(f"  Relevance    : {r:.2f}  {'✓' if r >= SCORE_THRESHOLD else '✗'}")
@@ -374,9 +377,9 @@ def reflect_answer(state: AgentState) -> AgentState:
 
     return {
         **state,
-        "groundedness":    g,
-        "relevance":       r,
-        "completeness":    c,
+        "groundedness": g,
+        "relevance": r,
+        "completeness": c,
         "weak_dimensions": weak,
     }
 
@@ -385,7 +388,7 @@ def reflect_answer(state: AgentState) -> AgentState:
 # Routing after reflect_answer
 # ---------------------------------------------------------------------------
 def route_after_answer_reflection(state: AgentState) -> str:
-    weak  = state["weak_dimensions"]
+    weak = state["weak_dimensions"]
     regen = state.get("regen_count", 0)
 
     print(f"\n[Routing: answer] weak={weak}, regen_count={regen}")
@@ -402,23 +405,25 @@ def route_after_answer_reflection(state: AgentState) -> str:
 # Node 5 — regenerate
 # ---------------------------------------------------------------------------
 _DIM_INSTRUCTIONS = {
-    "groundedness":  "Ensure EVERY claim is directly backed by the provided context. Remove any unsupported statements.",
-    "relevance":     "Make sure the answer directly and completely addresses the specific question asked.",
-    "completeness":  "Cover ALL important aspects of the question. Do not omit key details present in the context.",
+    "groundedness": "Ensure EVERY claim is directly backed by the provided context. Remove any unsupported statements.",
+    "relevance": "Make sure the answer directly and completely addresses the specific question asked.",
+    "completeness": "Cover ALL important aspects of the question. Do not omit key details present in the context.",
 }
 
 
 def regenerate(state: AgentState) -> AgentState:
-    question   = state["original_question"]
-    context    = state["context"]
-    prev_ans   = state["answer"]
-    weak       = state["weak_dimensions"]
-    regen      = state.get("regen_count", 0)
+    question = state["original_question"]
+    context = state["context"]
+    prev_ans = state["answer"]
+    weak = state["weak_dimensions"]
+    regen = state.get("regen_count", 0)
 
     print(f"\n[Node: regenerate]  (attempt {regen + 1}/{MAX_REGEN_ATTEMPTS})")
     print(f"  Targeting weak dimensions: {', '.join(weak)}")
 
-    focused_instructions = "\n".join(f"- {_DIM_INSTRUCTIONS[d]}" for d in weak if d in _DIM_INSTRUCTIONS)
+    focused_instructions = "\n".join(
+        f"- {_DIM_INSTRUCTIONS[d]}" for d in weak if d in _DIM_INSTRUCTIONS
+    )
 
     system_prompt = (
         "You are a helpful research assistant improving a prior answer. "
@@ -447,7 +452,7 @@ def regenerate(state: AgentState) -> AgentState:
 # ---------------------------------------------------------------------------
 def answer(state: AgentState) -> AgentState:
     # This node is a pass-through — all printing is done in main()
-    print(f"\n[Node: answer]  Final answer ready.")
+    print("\n[Node: answer]  Final answer ready.")
     return state
 
 
@@ -457,41 +462,41 @@ def answer(state: AgentState) -> AgentState:
 def build_graph():
     graph = StateGraph(AgentState)
 
-    graph.add_node("retrieve",           retrieve)
-    graph.add_node("generate",           generate)
-    graph.add_node("reflect_retrieval",  reflect_retrieval)
-    graph.add_node("re_retrieve",        re_retrieve)
-    graph.add_node("reflect_answer",     reflect_answer)
-    graph.add_node("regenerate",         regenerate)
-    graph.add_node("answer",             answer)
+    graph.add_node("retrieve", retrieve)
+    graph.add_node("generate", generate)
+    graph.add_node("reflect_retrieval", reflect_retrieval)
+    graph.add_node("re_retrieve", re_retrieve)
+    graph.add_node("reflect_answer", reflect_answer)
+    graph.add_node("regenerate", regenerate)
+    graph.add_node("answer", answer)
 
     graph.set_entry_point("retrieve")
-    graph.add_edge("retrieve",          "generate")
-    graph.add_edge("generate",          "reflect_retrieval")
+    graph.add_edge("retrieve", "generate")
+    graph.add_edge("generate", "reflect_retrieval")
 
     graph.add_conditional_edges(
         "reflect_retrieval",
         route_after_retrieval_reflection,
         {
-            "re_retrieve":    "re_retrieve",
+            "re_retrieve": "re_retrieve",
             "reflect_answer": "reflect_answer",
         },
     )
 
     # After re_retrieve, re-run generate then reflect_retrieval
-    graph.add_edge("re_retrieve",       "generate")
+    graph.add_edge("re_retrieve", "generate")
 
     graph.add_conditional_edges(
         "reflect_answer",
         route_after_answer_reflection,
         {
             "regenerate": "regenerate",
-            "answer":     "answer",
+            "answer": "answer",
         },
     )
 
-    graph.add_edge("regenerate",        "reflect_answer")
-    graph.add_edge("answer",            END)
+    graph.add_edge("regenerate", "reflect_answer")
+    graph.add_edge("answer", END)
 
     return graph.compile()
 
@@ -519,20 +524,20 @@ def main():
         print(f"{'━' * 65}")
 
         initial_state: AgentState = {
-            "question":          q,
+            "question": q,
             "original_question": q,
             "retrieval_retries": 0,
-            "regen_count":       0,
-            "chunks":            [],
-            "chunk_sources":     [],
-            "context":           "",
-            "answer":            "",
-            "retrieval_score":   "",
-            "retrieval_reason":  "",
-            "groundedness":      0.0,
-            "relevance":         0.0,
-            "completeness":      0.0,
-            "weak_dimensions":   [],
+            "regen_count": 0,
+            "chunks": [],
+            "chunk_sources": [],
+            "context": "",
+            "answer": "",
+            "retrieval_score": "",
+            "retrieval_reason": "",
+            "groundedness": 0.0,
+            "relevance": 0.0,
+            "completeness": 0.0,
+            "weak_dimensions": [],
         }
 
         final = app.invoke(initial_state)
@@ -542,7 +547,7 @@ def main():
         c = final["completeness"]
         avg = round((g + r + c) / 3, 2)
 
-        print(f"\n  ── Reflection Summary ───────────────────────────────────")
+        print("\n  ── Reflection Summary ───────────────────────────────────")
         print(f"  Retrieval score  : {final['retrieval_score'].upper()}")
         print(f"  Retrieval retries: {final['retrieval_retries']}")
         print(f"  Regen attempts   : {final['regen_count']}")

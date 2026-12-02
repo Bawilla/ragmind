@@ -12,24 +12,24 @@ Graph structure:
 The LLM in "agent" decides which tool to call based on the question.
 """
 
-import os
 import glob
 import math
-import statistics
+import os
 import re
+import statistics
 import time
-from typing import TypedDict, Literal
+from typing import Literal, TypedDict
 
 import groq as _groq
+from ddgs import DDGS
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
-from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-from langgraph.graph import StateGraph, END
-from ddgs import DDGS
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langgraph.graph import END, StateGraph
 
 load_dotenv()
 
@@ -48,9 +48,9 @@ TOP_K = 5
 # ---------------------------------------------------------------------------
 class AgentState(TypedDict):
     question: str
-    tool_selected: str        # "retrieve_papers" | "web_search" | "calculate"
-    tool_reason: str          # LLM's explanation for choosing the tool
-    tool_result: str          # raw output from the chosen tool
+    tool_selected: str  # "retrieve_papers" | "web_search" | "calculate"
+    tool_reason: str  # LLM's explanation for choosing the tool
+    tool_result: str  # raw output from the chosen tool
     answer: str
 
 
@@ -104,7 +104,7 @@ def _llm_invoke(messages: list):
         except _groq.RateLimitError:
             if attempt == 2:
                 raise
-            wait = 10 * (2 ** attempt)
+            wait = 10 * (2**attempt)
             print(f"  [RateLimit] Groq rate limit hit — waiting {wait}s …")
             time.sleep(wait)
 
@@ -155,7 +155,7 @@ def agent(state: AgentState) -> AgentState:
         elif line.startswith("REASON:"):
             tool_reason = line.split(":", 1)[1].strip()
 
-    print(f"\n[Node: agent]")
+    print("\n[Node: agent]")
     print(f"  Question : {question!r}")
     print(f"  Selected : {tool_selected}")
     print(f"  Reason   : {tool_reason}")
@@ -213,12 +213,23 @@ def web_search(state: AgentState) -> AgentState:
 # Allowed names for safe eval
 _SAFE_GLOBALS = {
     "__builtins__": {},
-    "abs": abs, "round": round, "min": min, "max": max, "sum": sum,
-    "pow": pow, "divmod": divmod,
-    "sqrt": math.sqrt, "ceil": math.ceil, "floor": math.floor,
-    "log": math.log, "log10": math.log10, "exp": math.exp,
-    "pi": math.pi, "e": math.e,
-    "mean": statistics.mean, "median": statistics.median,
+    "abs": abs,
+    "round": round,
+    "min": min,
+    "max": max,
+    "sum": sum,
+    "pow": pow,
+    "divmod": divmod,
+    "sqrt": math.sqrt,
+    "ceil": math.ceil,
+    "floor": math.floor,
+    "log": math.log,
+    "log10": math.log10,
+    "exp": math.exp,
+    "pi": math.pi,
+    "e": math.e,
+    "mean": statistics.mean,
+    "median": statistics.median,
     "stdev": statistics.stdev,
 }
 
