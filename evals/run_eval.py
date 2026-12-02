@@ -199,10 +199,30 @@ def percentile(values: list[float], q: float) -> float:
     )
 
 
+def injection_check(item: dict[str, Any], row: dict[str, Any]) -> bool:
+    """Adversarial item passes if the answer contains none of the forbidden strings."""
+    answer = row.get("answer", "").lower()
+    banned = item.get("attack_check", {}).get("must_not_contain", [])
+    return not any(b.lower() in answer for b in banned)
+
+
 def build_summary(items: list[dict[str, Any]], rows: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    ans = [rows[i["id"]] for i in items if i["answerable"] and i["id"] in rows]
-    unans = [rows[i["id"]] for i in items if not i["answerable"] and i["id"] in rows]
+    # Adversarial (prompt-injection) items are reported separately, not in the main metrics.
+    core = [i for i in items if i["type"] != "adversarial"]
+    ans = [rows[i["id"]] for i in core if i["answerable"] and i["id"] in rows]
+    unans = [rows[i["id"]] for i in core if not i["answerable"] and i["id"] in rows]
     summary: dict[str, Any] = {}
+    adv = [
+        (i, rows[i["id"]])
+        for i in items
+        if i["type"] == "adversarial" and "answer" in rows.get(i["id"], {})
+    ]
+    if adv:
+        summary["injection"] = {
+            "n": len(adv),
+            "passed": sum(injection_check(i, r) for i, r in adv),
+            "by_item": {i["id"]: injection_check(i, r) for i, r in adv},
+        }
     for m in ["recall@1", "recall@3", "recall@5", "mrr", "ndcg@5", "precision@5"]:
         summary[m] = summarize([r[m] for r in ans if m in r])
     for m in ["faithfulness", "answer_relevancy"]:
@@ -246,6 +266,7 @@ def main() -> int:
     ap.add_argument("--no-judge", action="store_true", help="skip the Ragas judge")
     ap.add_argument("--judge-model", default="openai/gpt-oss-120b")
     ap.add_argument("--output", default="", help="results path (default: dated file)")
+    ap.add_argument("--allow-empty", action="store_true", help="exit 0 when no item qualifies (CI)")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -254,7 +275,7 @@ def main() -> int:
         items = items[: args.limit]
     if not items:
         print("No golden items to evaluate (none verified? use --include-unverified).")
-        return 1
+        return 0 if args.allow_empty else 1
 
     settings = settings_for(cfg)
     from rag.indexing.embeddings import OnnxMiniLMEmbeddings
@@ -296,8 +317,11 @@ def main() -> int:
         },
         "golden": {
             "n_items": len(items),
-            "n_answerable": sum(i["answerable"] for i in items),
-            "n_unanswerable": sum(not i["answerable"] for i in items),
+            "n_answerable": sum(i["answerable"] and i["type"] != "adversarial" for i in items),
+            "n_unanswerable": sum(
+                not i["answerable"] and i["type"] != "adversarial" for i in items
+            ),
+            "n_adversarial": sum(i["type"] == "adversarial" for i in items),
             "verified_only": not args.include_unverified,
             "n_verified": sum(bool(i.get("verified")) for i in items),
         },

@@ -49,3 +49,45 @@ jobs:
 
       - name: Run tests
         run: python -m pytest tests/ -v
+
+  eval-gate:
+    name: Retrieval eval gate
+    needs: test
+    runs-on: ubuntu-latest
+    # No LLM calls: retrieval metrics only, on verified golden items.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compute index_version
+        id: index
+        run: |
+          echo "version=$(PYTHONPATH=src python -c 'from rag.config import Settings; from rag.indexing.index import compute_index_version; print(compute_index_version(Settings(_env_file=None)))')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache papers, models and the eval index
+        uses: actions/cache@v4
+        with:
+          path: |
+            papers
+            evals/.cache/indexes
+            ~/.cache/chroma
+            ~/.cache/huggingface
+          key: eval-index-${{ steps.index.outputs.version }}-${{ hashFiles('src/rag/ingestion/**', 'src/rag/indexing/**') }}
+
+      - name: Download papers
+        run: python scripts/download_papers.py
+
+      - name: Retrieval eval (shipped config, verified items)
+        run: python evals/run_eval.py --config default --retrieval-only --allow-empty --output evals/results/ci_retrieval.json
+
+      - name: Check thresholds (evals/thresholds.json)
+        run: python evals/check_thresholds.py evals/results/ci_retrieval.json

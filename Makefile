@@ -19,7 +19,8 @@ dev-install: install  ## Install runtime + dev tools and the pre-commit hooks
 	pre-commit install
 
 eval-install:  ## Install the eval harness deps (use a separate venv: EVAL_PYTHON=...)
-	$(EVAL_PYTHON) -m pip install -r requirements.txt -r requirements-eval.txt
+	$(EVAL_PYTHON) -m pip install -r requirements.txt
+	$(EVAL_PYTHON) -m pip install -r requirements-eval.txt
 
 lint:  ## Ruff lint + format check
 	ruff check .

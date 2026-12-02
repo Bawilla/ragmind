@@ -42,6 +42,7 @@ def client_factory(fake_chat_factory, monkeypatch):
     def make(replies: list[str], **settings_kw) -> TestClient:
         rt = _runtime(fake_chat_factory, replies, **settings_kw)
         monkeypatch.setattr(app_module, "RUNTIME", rt)
+        monkeypatch.setattr(app_module, "ANSWER_CACHE", None)  # fresh cache per test
         return TestClient(app_module.app, raise_server_exceptions=True)
 
     return make
@@ -138,3 +139,45 @@ def test_root_shim_exposes_app():
     import api
 
     assert api.app.title == "AgentMind API"
+
+
+def test_identical_question_is_served_from_cache(client_factory, capsys):
+    client = client_factory([GRADE_OK, ANSWER])  # replies for ONE pipeline run only
+    first = client.post("/ask", json={"question": "What is RAG?"})
+    second = client.post("/ask", json={"question": "  what is   RAG? "})  # normalised
+    assert first.status_code == second.status_code == 200
+    assert second.json()["answer"] == ANSWER
+    logs = [
+        json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")
+    ]
+    reqs = [r for r in logs if r.get("event") == "request"]
+    assert [r["cached"] for r in reqs] == [False, True]
+    assert reqs[1]["tokens_in"] == 0 and reqs[1]["cost_usd"] == 0.0
+
+
+def test_request_log_line_and_request_id(client_factory, capsys):
+    r = client_factory([GRADE_OK, ANSWER]).post("/ask", json={"question": "What is RAG?"})
+    rid = r.headers["X-Request-ID"]
+    lines = [json.loads(x) for x in capsys.readouterr().out.splitlines() if x.startswith("{")]
+    rec = next(x for x in lines if x.get("event") == "request")
+    assert rec["request_id"] == rid and rec["endpoint"] == "/ask"
+    for field in (
+        "latency_ms",
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "n_chunks",
+        "refused",
+        "tool_used",
+    ):
+        assert field in rec
+    assert rec["tokens_in"] == 20 and rec["tokens_out"] == 10  # 2 fake LLM calls x (10, 5)
+    assert rec["n_chunks"] == 1 and rec["refused"] is False
+
+
+def test_stream_logs_and_caches(client_factory, capsys):
+    client = client_factory([GRADE_OK, ANSWER])
+    client.post("/ask/stream", json={"question": "What is RAG?"})
+    r = client.post("/ask/stream", json={"question": "What is RAG?"})
+    done = [json.loads(x[5:]) for x in r.text.split("\n\n") if x.startswith("data:")][-1]
+    assert done["cached"] is True and done["citations"][0]["n"] == 1
