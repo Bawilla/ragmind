@@ -1,0 +1,9 @@
+{
+  "description": "Chunks 800/100 + hybrid BM25/dense RRF candidates reranked by the ONNX cross-encoder, keep 5",
+  "settings": {
+    "use_bm25": true,
+    "use_reranker": true,
+    "chunk_size": 800,
+    "chunk_overlap": 100
+  }
+}

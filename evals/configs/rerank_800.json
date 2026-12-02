@@ -1,0 +1,9 @@
+{
+  "description": "Chunks 800/100 + dense top-20 reranked by the ONNX cross-encoder, keep 5",
+  "settings": {
+    "use_reranker": true,
+    "use_bm25": false,
+    "chunk_size": 800,
+    "chunk_overlap": 100
+  }
+}

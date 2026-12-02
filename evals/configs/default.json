@@ -1,0 +1,4 @@
+{
+  "description": "Shipped defaults (src/rag/config.py): hybrid BM25 + dense RRF, ONNX cross-encoder rerank, recursive chunks 800/100",
+  "settings": {}
+}

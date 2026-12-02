@@ -64,7 +64,9 @@ def _is_transient(exc: BaseException) -> bool:
     try:
         import groq
 
-        if isinstance(exc, (groq.APIConnectionError, groq.APITimeoutError, groq.InternalServerError)):
+        if isinstance(
+            exc, (groq.APIConnectionError, groq.APITimeoutError, groq.InternalServerError)
+        ):
             return True
     except ImportError:  # pragma: no cover
         pass

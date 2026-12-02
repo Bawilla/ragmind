@@ -22,7 +22,21 @@ class Runtime:
 
 
 def build_retriever(settings: Settings, index: Index) -> Retriever:
-    return DenseRetriever(index.vectorstore)
+    """Dense, optionally fused with BM25 (RRF), optionally reranked by a cross-encoder."""
+    retriever: Retriever = DenseRetriever(index.vectorstore)
+    if settings.use_bm25:
+        from rag.retrieval.bm25 import BM25Retriever
+        from rag.retrieval.hybrid import HybridRetriever
+
+        retriever = HybridRetriever(
+            [retriever, BM25Retriever(index.chunks)], settings.candidate_k, settings.rrf_k
+        )
+    if settings.use_reranker:
+        from rag.retrieval.rerank import CrossEncoder, RerankingRetriever, load_model_dir
+
+        encoder = CrossEncoder(load_model_dir(settings.reranker_model))
+        retriever = RerankingRetriever(retriever, encoder, settings.candidate_k)
+    return retriever
 
 
 def load_index(settings: Settings) -> Index:

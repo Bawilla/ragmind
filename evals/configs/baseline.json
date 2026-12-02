@@ -1,4 +1,9 @@
 {
-  "description": "Current system: dense top-5 (ONNX MiniLM), recursive chunks 800/100, CRAG batch grading + query rewrite + web fallback",
-  "settings": {}
+  "description": "Original system: dense top-5 (ONNX MiniLM), recursive chunks 800/100, CRAG batch grading + query rewrite + web fallback",
+  "settings": {
+    "chunk_size": 800,
+    "chunk_overlap": 100,
+    "use_bm25": false,
+    "use_reranker": false
+  }
 }
