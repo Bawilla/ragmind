@@ -155,6 +155,9 @@ def run_pipeline(
             except DailyLimitError as exc:
                 print(f"  Groq daily quota exhausted — stopping generation ({exc})")
                 return rows, True
+            except Exception as exc:  # keep going; the item is simply missing
+                print(f"  pipeline error on {it['id']}: {exc!r} — skipped")
+                continue
             kept = [c for c, g in zip(res.retrieved, res.grades, strict=False) if g != "irrelevant"]
             contexts = [c.text for c in kept] + ([res.web_context] if res.web_context else [])
             row = {
