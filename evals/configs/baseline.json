@@ -1,0 +1,4 @@
+{
+  "description": "Current system: dense top-5 (ONNX MiniLM), recursive chunks 800/100, CRAG batch grading + query rewrite + web fallback",
+  "settings": {}
+}

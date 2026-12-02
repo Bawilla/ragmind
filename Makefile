@@ -3,8 +3,9 @@ PYTHON ?= python
 IMAGE  ?= agentmind
 PORT   ?= 10000
 CONFIG ?= baseline
+EVAL_PYTHON ?= $(PYTHON)  # the eval venv (see requirements-eval.txt)
 
-.PHONY: help install dev-install lint format typecheck test eval eval-retrieval run docker-build docker-run
+.PHONY: help install dev-install eval-install lint format typecheck test eval eval-retrieval run docker-build docker-run
 
 help:  ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -16,6 +17,9 @@ dev-install: install  ## Install runtime + dev tools and the pre-commit hooks
 	$(PYTHON) -m pip install -r requirements-dev.txt
 	$(PYTHON) -m pip install --no-deps -e .
 	pre-commit install
+
+eval-install:  ## Install the eval harness deps (use a separate venv: EVAL_PYTHON=...)
+	$(EVAL_PYTHON) -m pip install -r requirements.txt -r requirements-eval.txt
 
 lint:  ## Ruff lint + format check
 	ruff check .
@@ -32,12 +36,11 @@ test:  ## Run the test suite
 	$(PYTHON) -m pytest
 
 eval:  ## Full evaluation: retrieval + generation (needs GROQ_API_KEY)
-	@test -f evals/run_eval.py || { echo "evals/run_eval.py does not exist yet (phase 2)"; exit 1; }
-	$(PYTHON) evals/run_eval.py --config $(CONFIG)
+	$(EVAL_PYTHON) evals/run_eval.py --config $(CONFIG) $(EVAL_ARGS)
+	$(EVAL_PYTHON) evals/report.py
 
 eval-retrieval:  ## Retrieval-only evaluation (no LLM calls)
-	@test -f evals/run_eval.py || { echo "evals/run_eval.py does not exist yet (phase 2)"; exit 1; }
-	$(PYTHON) evals/run_eval.py --config $(CONFIG) --retrieval-only
+	$(PYTHON) evals/run_eval.py --config $(CONFIG) --retrieval-only $(EVAL_ARGS)
 
 run:  ## Run the API locally with auto-reload (default port 10000)
 	$(PYTHON) -m uvicorn api:app --reload --port $(PORT)
