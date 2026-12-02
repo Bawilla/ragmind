@@ -15,24 +15,24 @@ Graph (same as main4.py):
       └─ has relevant    → answer
 """
 
-import os
 import glob
+import os
 import time
-from typing import TypedDict, List
-
-# tracing.py must be imported first — it calls load_dotenv()
-from tracing import init_tracing, trace_step, get_run_url
+from typing import List, TypedDict
 
 import groq as _groq
+from ddgs import DDGS
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
-from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import StateGraph, END
-from ddgs import DDGS
+from langchain_groq import ChatGroq
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langgraph.graph import END, StateGraph
 from langsmith import traceable
+
+# tracing.py must be imported first — it calls load_dotenv()
+from tracing import get_run_url, init_tracing
 
 # Initialise LangSmith at startup
 init_tracing()
@@ -40,11 +40,11 @@ init_tracing()
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-PAPERS_DIR   = os.path.join(os.path.dirname(__file__), "papers")
-CHROMA_DIR   = os.path.join(os.path.dirname(__file__), "chroma_db_main6")
-EMBED_MODEL  = "all-MiniLM-L6-v2"
-GROQ_MODEL   = "llama-3.1-8b-instant"
-TOP_K        = 5
+PAPERS_DIR = os.path.join(os.path.dirname(__file__), "papers")
+CHROMA_DIR = os.path.join(os.path.dirname(__file__), "chroma_db_main6")
+EMBED_MODEL = "all-MiniLM-L6-v2"
+GROQ_MODEL = "llama-3.1-8b-instant"
+TOP_K = 5
 MAX_REWRITES = 2
 
 
@@ -52,16 +52,16 @@ MAX_REWRITES = 2
 # State
 # ---------------------------------------------------------------------------
 class AgentState(TypedDict):
-    question:         str
+    question: str
     original_question: str
-    rewrite_count:    int
-    chunks:           List[str]
-    chunk_sources:    List[str]
-    grades:           List[str]
-    grade_reasons:    List[str]
+    rewrite_count: int
+    chunks: List[str]
+    chunk_sources: List[str]
+    grades: List[str]
+    grade_reasons: List[str]
     relevant_context: str
-    web_context:      str
-    answer:           str
+    web_context: str
+    answer: str
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +118,7 @@ def _traced_llm_call(messages: list, node_name: str) -> str:
         except _groq.RateLimitError:
             if attempt == 2:
                 raise
-            wait = 10 * (2 ** attempt)
+            wait = 10 * (2**attempt)
             print(f"  [RateLimit] Groq rate limit hit — waiting {wait}s …")
             time.sleep(wait)
 
@@ -128,7 +128,7 @@ def _traced_llm_call(messages: list, node_name: str) -> str:
 # ---------------------------------------------------------------------------
 @traceable(name="retrieve", run_type="retriever")
 def retrieve(state: AgentState) -> AgentState:
-    question      = state["question"]
+    question = state["question"]
     rewrite_count = state.get("rewrite_count", 0)
 
     label = f"(rewrite #{rewrite_count})" if rewrite_count > 0 else ""
@@ -139,7 +139,7 @@ def retrieve(state: AgentState) -> AgentState:
     results = VECTORSTORE.similarity_search(question, k=TOP_K)
     latency_ms = int((time.perf_counter() - t0) * 1000)
 
-    chunks  = [doc.page_content.strip() for doc in results]
+    chunks = [doc.page_content.strip() for doc in results]
     sources = [os.path.basename(doc.metadata.get("source", "unknown")) for doc in results]
 
     print(f"  Retrieved {len(chunks)} chunks in {latency_ms}ms:")
@@ -149,12 +149,12 @@ def retrieve(state: AgentState) -> AgentState:
 
     return {
         **state,
-        "chunks":         chunks,
-        "chunk_sources":  sources,
-        "grades":         [],
-        "grade_reasons":  [],
+        "chunks": chunks,
+        "chunk_sources": sources,
+        "grades": [],
+        "grade_reasons": [],
         "relevant_context": "",
-        "web_context":    "",
+        "web_context": "",
     }
 
 
@@ -175,13 +175,13 @@ REASON: <one sentence>"""
 @traceable(name="grade_chunks", run_type="chain")
 def grade_chunks(state: AgentState) -> AgentState:
     question = state["question"]
-    chunks   = state["chunks"]
-    sources  = state["chunk_sources"]
+    chunks = state["chunks"]
+    sources = state["chunk_sources"]
 
-    print(f"\n[Node: grade_chunks]")
+    print("\n[Node: grade_chunks]")
     print(f"  Grading {len(chunks)} chunks for: {question!r}")
 
-    grades:  List[str] = []
+    grades: List[str] = []
     reasons: List[str] = []
 
     for i, (chunk, src) in enumerate(zip(chunks, sources), 1):
@@ -191,7 +191,7 @@ def grade_chunks(state: AgentState) -> AgentState:
         ]
         text = _traced_llm_call(messages, f"grade_chunk_{i}")
 
-        grade  = "ambiguous"
+        grade = "ambiguous"
         reason = ""
         for line in text.splitlines():
             if line.upper().startswith("GRADE:"):
@@ -216,12 +216,12 @@ def grade_chunks(state: AgentState) -> AgentState:
 # Routing after grade_chunks
 # ---------------------------------------------------------------------------
 def route_after_grading(state: AgentState) -> str:
-    grades        = state["grades"]
+    grades = state["grades"]
     rewrite_count = state.get("rewrite_count", 0)
 
-    has_relevant   = any(g == "relevant"   for g in grades)
+    has_relevant = any(g == "relevant" for g in grades)
     has_irrelevant = any(g == "irrelevant" for g in grades)
-    all_ambiguous  = all(g == "ambiguous"  for g in grades)
+    all_ambiguous = all(g == "ambiguous" for g in grades)
 
     print(f"\n[Routing] grades={grades}")
 
@@ -243,7 +243,7 @@ def route_after_grading(state: AgentState) -> str:
 @traceable(name="web_search", run_type="tool")
 def web_search(state: AgentState) -> AgentState:
     question = state["original_question"]
-    print(f"\n[Node: web_search]")
+    print("\n[Node: web_search]")
     print(f"  Querying DuckDuckGo: {question!r}")
 
     results = []
@@ -257,8 +257,8 @@ def web_search(state: AgentState) -> AgentState:
     if results:
         parts = []
         for i, r in enumerate(results, 1):
-            title   = r.get("title", "No title")
-            snippet = r.get("body",  "No snippet")
+            title = r.get("title", "No title")
+            snippet = r.get("body", "No snippet")
             parts.append(f"[Web {i}] {title}\n{snippet}")
             print(f"    Result {i}: {title}")
         web_context = "\n\n".join(parts)
@@ -282,8 +282,8 @@ Reply with only the rewritten question — no explanations, no quotes."""
 
 @traceable(name="rewrite_query", run_type="chain")
 def rewrite_query(state: AgentState) -> AgentState:
-    original      = state["original_question"]
-    current       = state["question"]
+    original = state["original_question"]
+    current = state["question"]
     rewrite_count = state.get("rewrite_count", 0)
 
     print(f"\n[Node: rewrite_query]  (attempt {rewrite_count + 1}/{MAX_REWRITES})")
@@ -298,7 +298,7 @@ def rewrite_query(state: AgentState) -> AgentState:
 
     return {
         **state,
-        "question":     new_question,
+        "question": new_question,
         "rewrite_count": rewrite_count + 1,
     }
 
@@ -309,10 +309,10 @@ def rewrite_query(state: AgentState) -> AgentState:
 @traceable(name="answer", run_type="chain")
 def answer(state: AgentState) -> AgentState:
     question = state["original_question"]
-    grades   = state["grades"]
-    chunks   = state["chunks"]
-    sources  = state["chunk_sources"]
-    web_ctx  = state.get("web_context", "")
+    grades = state["grades"]
+    chunks = state["chunks"]
+    sources = state["chunk_sources"]
+    web_ctx = state.get("web_context", "")
 
     # Keep non-irrelevant paper chunks
     kept = [
@@ -329,7 +329,7 @@ def answer(state: AgentState) -> AgentState:
         sections.append("=== Web Search Results ===\n" + web_ctx)
     combined = "\n\n".join(sections)
 
-    print(f"\n[Node: answer]")
+    print("\n[Node: answer]")
     print(f"  Paper chunks kept : {len(kept)}/{len(grades)}")
     print(f"  Web context used  : {'yes' if web_ctx else 'no'}")
 
@@ -343,7 +343,7 @@ def answer(state: AgentState) -> AgentState:
         user_content = f"Context:\n{combined}\n\nQuestion: {question}"
     else:
         system_prompt = "You are a helpful assistant. Answer concisely from general knowledge."
-        user_content  = question
+        user_content = question
 
     messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
     ans = _traced_llm_call(messages, "answer_generation")
@@ -357,11 +357,11 @@ def answer(state: AgentState) -> AgentState:
 def build_graph():
     graph = StateGraph(AgentState)
 
-    graph.add_node("retrieve",      retrieve)
-    graph.add_node("grade_chunks",  grade_chunks)
-    graph.add_node("web_search",    web_search)
+    graph.add_node("retrieve", retrieve)
+    graph.add_node("grade_chunks", grade_chunks)
+    graph.add_node("web_search", web_search)
     graph.add_node("rewrite_query", rewrite_query)
-    graph.add_node("answer",        answer)
+    graph.add_node("answer", answer)
 
     graph.set_entry_point("retrieve")
     graph.add_edge("retrieve", "grade_chunks")
@@ -370,15 +370,15 @@ def build_graph():
         "grade_chunks",
         route_after_grading,
         {
-            "answer":        "answer",
-            "web_search":    "web_search",
+            "answer": "answer",
+            "web_search": "web_search",
             "rewrite_query": "rewrite_query",
         },
     )
 
-    graph.add_edge("web_search",    "answer")
+    graph.add_edge("web_search", "answer")
     graph.add_edge("rewrite_query", "retrieve")
-    graph.add_edge("answer",        END)
+    graph.add_edge("answer", END)
 
     return graph.compile()
 
@@ -392,25 +392,23 @@ def run_question(app, question: str) -> None:
     print(f"{'━' * 65}")
 
     initial: AgentState = {
-        "question":          question,
+        "question": question,
         "original_question": question,
-        "rewrite_count":     0,
-        "chunks":            [],
-        "chunk_sources":     [],
-        "grades":            [],
-        "grade_reasons":     [],
-        "relevant_context":  "",
-        "web_context":       "",
-        "answer":            "",
+        "rewrite_count": 0,
+        "chunks": [],
+        "chunk_sources": [],
+        "grades": [],
+        "grade_reasons": [],
+        "relevant_context": "",
+        "web_context": "",
+        "answer": "",
     }
 
     final = app.invoke(initial)
 
-    grades_summary = ", ".join(
-        f"C{j+1}:{g[0].upper()}" for j, g in enumerate(final["grades"])
-    )
+    grades_summary = ", ".join(f"C{j + 1}:{g[0].upper()}" for j, g in enumerate(final["grades"]))
 
-    print(f"\n  ── Trace Summary ────────────────────────────────────────")
+    print("\n  ── Trace Summary ────────────────────────────────────────")
     print(f"  Chunk grades   : {grades_summary}")
     print(f"  Query rewrites : {final['rewrite_count']}")
     print(f"  Web search     : {'yes' if final['web_context'] else 'no'}")

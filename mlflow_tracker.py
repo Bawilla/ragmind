@@ -19,6 +19,7 @@ def init() -> None:
     global _initialised
     try:
         import mlflow
+
         mlflow.set_experiment(EXPERIMENT_NAME)
         _initialised = True
         print(f"[MLflow] Experiment '{EXPERIMENT_NAME}' ready — runs saved to ./mlruns/")
@@ -29,11 +30,11 @@ def init() -> None:
 
 
 def log_ask_run(
-    question:   str,
+    question: str,
     session_id: str,
-    answer:     str,
-    sources:    list,
-    tool_used:  str,
+    answer: str,
+    sources: list,
+    tool_used: str,
     chunk_grades: dict,
     latency_ms: float,
 ) -> None:
@@ -63,26 +64,31 @@ def log_ask_run(
 
     try:
         import mlflow
+
         with mlflow.start_run():
             # Parameters (categorical / identifier fields)
-            mlflow.log_params({
-                "session_id":      session_id,
-                "question_length": len(question),
-                "tool_used":       tool_used,
-            })
+            mlflow.log_params(
+                {
+                    "session_id": session_id,
+                    "question_length": len(question),
+                    "tool_used": tool_used,
+                }
+            )
 
             # Metrics (numeric, comparable across runs)
-            mlflow.log_metrics({
-                "latency_ms":           latency_ms,
-                "chunks_retrieved":     sum(chunk_grades.values()),
-                "chunks_relevant":      chunk_grades.get("relevant",   0),
-                "chunks_irrelevant":    chunk_grades.get("irrelevant", 0),
-                "chunks_ambiguous":     chunk_grades.get("ambiguous",  0),
-                "sources_count":        len(sources),
-                "answer_length":        len(answer),
-                "tool_used_retrieval":  int(tool_used in ("retrieval", "both")),
-                "tool_used_web":        int(tool_used in ("web_search", "both")),
-            })
+            mlflow.log_metrics(
+                {
+                    "latency_ms": latency_ms,
+                    "chunks_retrieved": sum(chunk_grades.values()),
+                    "chunks_relevant": chunk_grades.get("relevant", 0),
+                    "chunks_irrelevant": chunk_grades.get("irrelevant", 0),
+                    "chunks_ambiguous": chunk_grades.get("ambiguous", 0),
+                    "sources_count": len(sources),
+                    "answer_length": len(answer),
+                    "tool_used_retrieval": int(tool_used in ("retrieval", "both")),
+                    "tool_used_web": int(tool_used in ("web_search", "both")),
+                }
+            )
     except Exception as exc:
         # Never crash the API over tracking errors
         print(f"[MLflow] Warning: failed to log run — {exc}")

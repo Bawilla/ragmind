@@ -12,31 +12,81 @@ import json
 import os
 import re
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-_HERE     = os.path.dirname(os.path.abspath(__file__))
+_HERE = os.path.dirname(os.path.abspath(__file__))
 QUERY_LOG = os.path.join(_HERE, "query_log.jsonl")
 
 # Common English stop words to exclude from topic extraction
 STOP_WORDS = {
-    "a", "an", "the", "is", "it", "in", "on", "at", "to", "for", "of",
-    "and", "or", "but", "with", "this", "that", "what", "how", "why",
-    "when", "where", "which", "who", "are", "was", "were", "be", "been",
-    "have", "has", "had", "do", "does", "did", "will", "would", "can",
-    "could", "should", "may", "might", "i", "you", "we", "they", "he",
-    "she", "my", "your", "their", "me", "us", "them", "about", "from",
+    "a",
+    "an",
+    "the",
+    "is",
+    "it",
+    "in",
+    "on",
+    "at",
+    "to",
+    "for",
+    "of",
+    "and",
+    "or",
+    "but",
+    "with",
+    "this",
+    "that",
+    "what",
+    "how",
+    "why",
+    "when",
+    "where",
+    "which",
+    "who",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "have",
+    "has",
+    "had",
+    "do",
+    "does",
+    "did",
+    "will",
+    "would",
+    "can",
+    "could",
+    "should",
+    "may",
+    "might",
+    "i",
+    "you",
+    "we",
+    "they",
+    "he",
+    "she",
+    "my",
+    "your",
+    "their",
+    "me",
+    "us",
+    "them",
+    "about",
+    "from",
 }
 
 
 def _load_log() -> list:
     if not os.path.exists(QUERY_LOG):
         return []
-    with open(QUERY_LOG, "r", encoding="utf-8") as f:
+    with open(QUERY_LOG, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
 def _today_str() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 def main() -> None:
@@ -47,13 +97,10 @@ def main() -> None:
         return
 
     today = _today_str()
-    today_records = [
-        r for r in records
-        if r.get("timestamp", "").startswith(today)
-    ]
+    today_records = [r for r in records if r.get("timestamp", "").startswith(today)]
 
     # ── Latency ─────────────────────────────────────────────────────────────
-    latencies   = [r["latency_ms"] for r in records if "latency_ms" in r]
+    latencies = [r["latency_ms"] for r in records if "latency_ms" in r]
     avg_latency = sum(latencies) / len(latencies) if latencies else 0.0
 
     # ── Tool usage ───────────────────────────────────────────────────────────
@@ -83,7 +130,7 @@ def main() -> None:
         bar = "█" * int(pct / 5)
         print(f"    {tool:15s}  {count:4d}  ({pct:5.1f}%)  {bar}")
 
-    print(f"\n  Top 5 question topics:")
+    print("\n  Top 5 question topics:")
     for i, (word, count) in enumerate(top_topics, 1):
         print(f"    {i}. {word}  ({count} mentions)")
 

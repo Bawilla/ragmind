@@ -14,7 +14,7 @@ curl -X POST https://agentmind-h2h5.onrender.com/ask \
   -d '{"question":"What is corrective RAG?","session_id":"demo"}'
 ```
 
-Deployment: GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every push and pull request. Render builds the Docker image from `render.yaml` and deploys `main` automatically once those checks pass. The image fits Render's free 512 MB instance: embeddings run on ONNX Runtime instead of PyTorch, the papers are downloaded from arXiv and the ChromaDB index is built at image build time, and the MLOps packages are optional. The project previously ran on AWS ECS Fargate via ECR; that pipeline is kept in `.github/workflows/deploy-aws.yml` as a manual workflow.
+Deployment: GitHub Actions (`.github/workflows/ci.yml`) runs ruff and the tests on every push and pull request. Render builds the Docker image from `render.yaml` and deploys `main` automatically once those checks pass. The image fits Render's free 512 MB instance: embeddings run on ONNX Runtime instead of PyTorch, the papers are downloaded from arXiv and the ChromaDB index is built at image build time, and the MLOps packages are optional. The project previously ran on AWS ECS Fargate via ECR; that pipeline is kept in `.github/workflows/deploy-aws.yml` as a manual workflow.
 
 AgentMind is a production-grade agentic RAG system that **reasons before retrieving** — it decides what to look up, judges whether the retrieved context is good enough, and loops back to refine its search if it isn't. Built incrementally over several months, it progresses from a minimal 3-node state machine to a fully Dockerized REST API with streaming, LangSmith observability, and two distinct RAG strategies: Corrective RAG (CRAG) and Self-RAG with reflection scoring.
 
@@ -106,42 +106,39 @@ graph TB
 
 | Tool | Purpose | File |
 |------|---------|------|
-| **LangGraph** | State-machine orchestration for all RAG pipelines | `main1.py` – `main8.py` |
+| **LangGraph** | State-machine orchestration of the CRAG pipeline | `api.py` |
 | **Groq** `openai/gpt-oss-20b` | LLM inference (grading, rewriting, answering); set `GROQ_MODEL` to change | `api.py` |
-| **ChromaDB** | Persistent local vector store (5 papers, 738 chunks) | `chroma_db_main4/` |
+| **ChromaDB** | Persistent local vector store (5 papers, 622 chunks) | built into the image |
 | **all-MiniLM-L6-v2** (ONNX, via ChromaDB) | Dense embeddings for similarity search, no PyTorch | `embeddings.py`, `api.py` |
-| **FastAPI** | REST API with SSE streaming and session management | `api.py`, `main7.py` |
+| **FastAPI** | REST API with SSE streaming and session management | `api.py` |
 | **DuckDuckGo** (`ddgs`) | Web search fallback when retrieval is insufficient | CRAG nodes |
-| **LangSmith** | Full observability — traces, latency, token counts | `main6.py`, `tracing.py` |
+| **LangSmith** | Tracing in the prototypes (not yet wired into the live API) | `archive/main6.py`, `archive/tracing.py` |
 | **Docker** + **Render** | Container with the index baked in; free-tier hosting | `Dockerfile`, `render.yaml` |
 
 ## Project Structure
 
 ```
 agentmind/
-  main1.py          # Minimal 3-node LangGraph pipeline (state machine basics)
-  main2.py          # Basic agentic RAG with conditional retrieval routing
-  main3.py          # Multi-tool agent: retrieval + web search + calculator
-  main4.py          # Corrective RAG (CRAG): chunk grading + web fallback
-  main5.py          # Self-RAG: reflection scoring + answer regeneration
-  main6.py          # LangSmith tracing on every node with @traceable
-  main7.py          # FastAPI entry point; uvicorn startup with ASCII banner
-  main8.py          # Terminal streaming: spinner during retrieval, tokens live
   api.py            # FastAPI app: CRAG as REST + SSE streaming endpoint
   embeddings.py     # all-MiniLM-L6-v2 on ONNX Runtime (LangChain Embeddings adapter)
-  tracing.py        # LangSmith init and @trace_step decorator
   Dockerfile        # python:3.11-slim; papers, ONNX model and index baked in
   render.yaml       # Render Blueprint: free Docker web service
-  docker-compose.yml # One-command start with volumes + env_file
+  docker-compose.yml # One-command local start (same image, 512 MB cap)
   requirements.txt  # Pinned runtime dependencies (no PyTorch, no MLOps)
   requirements-monitoring.txt  # Optional: MLflow, Evidently, SageMaker
+  requirements-dev.txt         # ruff, mypy, pytest, pre-commit
+  pyproject.toml    # Project metadata + ruff / mypy / pytest config
+  Makefile          # install, lint, test, run, docker-build, docker-run, ...
+  archive/          # Step-by-step build scripts (main1–main8.py), not used by the app
   papers.txt        # arXiv IDs of the indexed papers (downloaded at build)
   architecture.md   # Mermaid system diagram + sequence diagram
   papers/           # Source PDFs (gitignored; python scripts/download_papers.py)
-  .env              # API keys (gitignored)
+  .env.example      # Copy to .env and fill in GROQ_API_KEY (.env is gitignored)
 ```
 
-## Results — Self-RAG Reflection Scores
+## Experiments (early prototype)
+
+> These scores come from the Self-RAG prototype (`archive/main5.py`) grading its own answers with the same LLM. They are self-assessments on four hand-picked questions, **not an evaluation** of the live system.
 
 Self-RAG grades every answer on three axes before returning it: **groundedness** (is the answer supported by context?), **relevance** (does it address the question?), and **completeness** (is it thorough?). Scores below 0.7 trigger regeneration (max 2×).
 
@@ -162,11 +159,11 @@ git clone https://github.com/bawilla/agentmind.git
 cd agentmind
 
 # 2. Virtual environment
-python -m venv venv
+python -m venv .venv
 # Windows
-venv\Scripts\activate
+.venv\Scripts\activate
 # macOS / Linux
-source venv/bin/activate
+source .venv/bin/activate
 
 # 3. Dependencies
 pip install -r requirements.txt
@@ -187,59 +184,31 @@ cp .env.example .env   # then fill in GROQ_API_KEY
 docker build -t agentmind .
 docker run -p 10000:10000 --env-file .env agentmind
 
-# Or with docker-compose
-docker-compose up --build
-
-# Subsequent starts
-docker-compose up -d
+# Or with Docker Compose
+docker compose up --build
 
 # Stop
-docker-compose down
+docker compose down
 ```
 
-Or pull the pre-built image:
+### Environment
 
-```bash
-docker pull jamsonujang/agentmind:latest
-
-docker run -p 8000:8000 \
-  --env-file .env \
-  -v $(pwd)/papers:/app/papers:ro \
-  -v $(pwd)/chroma_db_main4:/app/chroma_db_main4 \
-  jamsonujang/agentmind:latest
-```
-
-### Required `.env`
-
-```env
-# Required
-GROQ_API_KEY=your_groq_api_key_here
-
-# Optional — LangSmith tracing
-LANGCHAIN_API_KEY=your_langsmith_key
-LANGCHAIN_TRACING_V2=true
-LANGCHAIN_PROJECT=agentmind
-```
+Copy `.env.example` to `.env` and set `GROQ_API_KEY`. Everything else is optional.
 
 ## Running
 
 ```bash
-# Minimal pipeline
-python main1.py
-
-# Self-RAG with reflection scoring
-python main5.py
-
-# Start the REST API (http://localhost:8000)
-python main7.py
-
-# Terminal streaming demo
-python main8.py
+make run            # uvicorn api:app --reload on http://localhost:10000
+make test           # pytest
+make lint           # ruff check + ruff format --check
+make docker-build docker-run   # the Render image, capped at 512 MB
 ```
+
+On Windows without `make`, run the commands shown in the `Makefile` directly. The step-by-step prototype scripts live in `archive/` (see `archive/README.md`).
 
 ## REST API
 
-Base URL: `http://localhost:8000` · Swagger UI: `/docs` · ReDoc: `/redoc`
+Base URL: `http://localhost:10000` · Swagger UI: `/docs` · ReDoc: `/redoc`
 
 ### Endpoints
 
@@ -250,12 +219,12 @@ Base URL: `http://localhost:8000` · Swagger UI: `/docs` · ReDoc: `/redoc`
 | `GET` | `/history/{session_id}` | Retrieve session exchange history |
 | `DELETE` | `/history/{session_id}` | Clear session history |
 | `GET` | `/health` | Liveness check |
-| `POST` | `/upload` | Upload a PDF and index it into ChromaDB |
+| `POST` | `/upload` | Upload a PDF and index it into ChromaDB (only when `ENABLE_UPLOAD=true`; off on the demo) |
 
 ### POST /ask — Request / Response
 
 ```bash
-curl -X POST http://localhost:8000/ask \
+curl -X POST http://localhost:10000/ask \
   -H "Content-Type: application/json" \
   -d '{"question": "What is corrective RAG?", "session_id": "demo"}'
 ```
@@ -274,7 +243,7 @@ curl -X POST http://localhost:8000/ask \
 ### POST /ask/stream — SSE Events
 
 ```bash
-curl -X POST http://localhost:8000/ask/stream \
+curl -X POST http://localhost:10000/ask/stream \
   -H "Content-Type: application/json" \
   -d '{"question": "How does CRAG handle irrelevant chunks?", "session_id": "s1"}'
 ```
@@ -299,7 +268,7 @@ data: {"type": "done",   "sources": ["corrective_rag.pdf:0"], "tool_used": "both
 ### POST /upload
 
 ```bash
-curl -X POST http://localhost:8000/upload \
+curl -X POST http://localhost:10000/upload \
   -F "file=@papers/my_paper.pdf"
 ```
 
@@ -312,13 +281,13 @@ curl -X POST http://localhost:8000/upload \
 ### CI/CD — GitHub Actions + Render
 
 ```
-push / pull request ──► ci.yml: pytest (Python 3.11)
+push / pull request ──► ci.yml: ruff lint ──► pytest (Python 3.11)
                                 │ checks pass on main
                                 ▼
                  Render: docker build ──► deploy (render.yaml, autoDeployTrigger: checksPass)
 ```
 
-- **`.github/workflows/ci.yml`** — installs `requirements.txt` and runs `pytest` on every push and pull request. No secrets needed.
+- **`.github/workflows/ci.yml`** — runs `ruff check` and `ruff format --check`, then installs `requirements.txt` and runs `pytest` on every push and pull request. No secrets needed.
 - **`render.yaml`** — Render Blueprint: one free Docker web service in Frankfurt, health check on `/health`, `GROQ_API_KEY` entered in the Render dashboard (never committed). Render deploys `main` only after the CI checks pass.
 - **`.github/workflows/deploy-aws.yml`** — the earlier ECR → ECS Fargate pipeline, now manual only (Actions → Run workflow). It needs the `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` secrets.
 
@@ -335,7 +304,7 @@ Runs are saved locally to `./mlruns/`.
 
 **View experiments**:
 ```bash
-python view_experiments.py
+python archive/view_experiments.py
 # Opens http://localhost:5001
 ```
 

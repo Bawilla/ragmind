@@ -15,17 +15,16 @@ Usage:
     print(get_run_url())    # prints clickable LangSmith URL after a run
 """
 
+import functools
 import os
 import time
-import functools
-from typing import Callable, Any, Optional
+from typing import Any, Callable, Optional
 
 from dotenv import load_dotenv
 
 # Load .env before anything else so env vars are present when langsmith imports
 load_dotenv()
 
-import langsmith
 from langsmith import Client
 
 # ---------------------------------------------------------------------------
@@ -78,6 +77,7 @@ def trace_step(name: str, metadata: Optional[dict] = None) -> Callable:
     Logs: inputs, outputs, latency, any metadata passed in.
     Works transparently when tracing is disabled (LANGCHAIN_TRACING_V2 not set).
     """
+
     def decorator(fn: Callable) -> Callable:
         @functools.wraps(fn)
         def wrapper(*args, **kwargs) -> Any:
@@ -92,7 +92,7 @@ def trace_step(name: str, metadata: Optional[dict] = None) -> Callable:
                 try:
                     state = args[0]
                     inputs = {
-                        "question":   state.get("question", ""),
+                        "question": state.get("question", ""),
                         "regen_count": state.get("regen_count", 0),
                         "rewrite_count": state.get("rewrite_count", 0),
                         "retrieval_retries": state.get("retrieval_retries", 0),
@@ -122,9 +122,17 @@ def trace_step(name: str, metadata: Optional[dict] = None) -> Callable:
                 # Build a serialisable output snapshot
                 outputs: dict = {"latency_ms": latency_ms}
                 if isinstance(result, dict):
-                    for key in ("answer", "grades", "retrieval_score", "groundedness",
-                                "relevance", "completeness", "tool_selected",
-                                "web_context", "retrieval_reason"):
+                    for key in (
+                        "answer",
+                        "grades",
+                        "retrieval_score",
+                        "groundedness",
+                        "relevance",
+                        "completeness",
+                        "tool_selected",
+                        "web_context",
+                        "retrieval_reason",
+                    ):
                         if key in result:
                             outputs[key] = result[key]
 
@@ -145,6 +153,7 @@ def trace_step(name: str, metadata: Optional[dict] = None) -> Callable:
                 raise
 
         return wrapper
+
     return decorator
 
 

@@ -18,17 +18,17 @@ from fastapi.testclient import TestClient
 # Fake CRAG pipeline response
 # ---------------------------------------------------------------------------
 FAKE_STATE = {
-    "question":          "What is RAG?",
+    "question": "What is RAG?",
     "original_question": "What is RAG?",
-    "rewrite_count":     0,
-    "chunks":            ["RAG stands for Retrieval-Augmented Generation."],
-    "chunk_sources":     ["rag_original.pdf"],
-    "chunk_pages":       ["1"],
-    "grades":            ["relevant"],
-    "relevant_context":  "RAG stands for Retrieval-Augmented Generation.",
-    "web_context":       "",
-    "answer":            "RAG (Retrieval-Augmented Generation) is a technique that "
-                         "combines retrieval of relevant documents with LLM generation.",
+    "rewrite_count": 0,
+    "chunks": ["RAG stands for Retrieval-Augmented Generation."],
+    "chunk_sources": ["rag_original.pdf"],
+    "chunk_pages": ["1"],
+    "grades": ["relevant"],
+    "relevant_context": "RAG stands for Retrieval-Augmented Generation.",
+    "web_context": "",
+    "answer": "RAG (Retrieval-Augmented Generation) is a technique that "
+    "combines retrieval of relevant documents with LLM generation.",
 }
 
 
@@ -37,18 +37,19 @@ FAKE_STATE = {
 # ---------------------------------------------------------------------------
 @pytest.fixture
 def mock_client():
-    mock_vs  = MagicMock()
+    mock_vs = MagicMock()
     mock_llm = MagicMock()
     mock_app = MagicMock()
     mock_app.invoke.return_value = FAKE_STATE
 
     with (
         patch("api.VECTORSTORE", mock_vs),
-        patch("api.LLM",         mock_llm),
-        patch("api.CRAG_APP",    mock_app),
+        patch("api.LLM", mock_llm),
+        patch("api.CRAG_APP", mock_app),
     ):
         # Import app AFTER patching so lifespan sees the mocks
         import api
+
         client = TestClient(api.app, raise_server_exceptions=True)
         yield client
 
@@ -115,18 +116,21 @@ def test_history_empty(mock_client):
 # ---------------------------------------------------------------------------
 def test_parse_grades_json():
     import api
+
     raw = 'Here you go: ["relevant", "Irrelevant", "ambiguous"]'
     assert api._parse_grades(raw, 3) == ["relevant", "irrelevant", "ambiguous"]
 
 
 def test_parse_grades_prose_fallback():
     import api
+
     raw = "1. relevant\n2. irrelevant\n3. relevant"
     assert api._parse_grades(raw, 3) == ["relevant", "irrelevant", "relevant"]
 
 
 def test_parse_grades_wrong_count_is_rejected():
     import api
+
     assert api._parse_grades('["relevant", "relevant"]', 3) is None
     assert api._parse_grades("no labels here", 2) is None
 
@@ -134,6 +138,7 @@ def test_parse_grades_wrong_count_is_rejected():
 def test_grade_batch_falls_back_to_single_calls():
     """If the batch reply can't be parsed, each chunk is graded on its own."""
     import api
+
     replies = iter(["garbage", "relevant", "irrelevant"])
     fake_llm = MagicMock()
     fake_llm.invoke.side_effect = lambda _msgs: MagicMock(content=next(replies))

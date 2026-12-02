@@ -10,20 +10,20 @@ Conditional edge: decide → retrieve → answer  (if needs_retrieval)
                   decide → answer             (if not needs_retrieval)
 """
 
-import os
 import glob
+import os
 import time
 from typing import TypedDict
 
 import groq as _groq
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import Chroma
-from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import StateGraph, END
+from langchain_groq import ChatGroq
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langgraph.graph import END, StateGraph
 
 load_dotenv()
 
@@ -98,7 +98,7 @@ def _llm_invoke(messages: list):
         except _groq.RateLimitError:
             if attempt == 2:
                 raise
-            wait = 10 * (2 ** attempt)
+            wait = 10 * (2**attempt)
             print(f"  [RateLimit] Groq rate limit hit — waiting {wait}s …")
             time.sleep(wait)
 

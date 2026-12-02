@@ -1,6 +1,6 @@
 name: CI
 
-# Tests only. Render deploys main by itself once these checks pass
+# Lint, then tests. Render deploys main by itself once these checks pass
 # (render.yaml: autoDeployTrigger: checksPass), so there is no deploy step here.
 on:
   push:
@@ -8,8 +8,28 @@ on:
   workflow_dispatch:
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ruff
+        run: pip install "ruff==0.17.6"
+
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+
+      - name: Ruff format
+        run: ruff format --check .
+
   test:
     name: Test
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
