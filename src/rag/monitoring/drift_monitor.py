@@ -1,15 +1,15 @@
 """
-AgentMind — monitoring/drift_monitor.py
+AgentMind — rag/monitoring/drift_monitor.py
 
 Records every /ask request to a rolling JSONL log and runs an Evidently
 data-drift check every TRIGGER_EVERY queries.
 
-Usage (called from api.py):
-    from monitoring import drift_monitor
+Usage (called from rag.api.app):
+    from rag.monitoring import drift_monitor
     drift_monitor.log_query(question, answer, latency_ms, tool_used)
 
 Manual drift check:
-    python -m monitoring.drift_monitor
+    python -m rag.monitoring.drift_monitor
 """
 
 import json
@@ -17,7 +17,8 @@ import os
 from datetime import UTC, datetime
 
 # ── Paths ──────────────────────────────────────────────────────────────────
-_HERE = os.path.dirname(os.path.abspath(__file__))
+# Logs and reports live outside the package (default: ./monitoring, gitignored)
+_HERE = os.getenv("MONITORING_DIR", os.path.join(os.getcwd(), "monitoring"))
 QUERY_LOG = os.path.join(_HERE, "query_log.jsonl")
 REPORT_DIR = os.path.join(_HERE, "reports")
 

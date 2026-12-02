@@ -1,11 +1,11 @@
 """
-AgentMind — monitoring/dashboard.py
+AgentMind — rag/monitoring/dashboard.py
 
 Terminal summary of query activity from monitoring/query_log.jsonl.
 
 Usage:
-    python monitoring/dashboard.py
-    python -m monitoring.dashboard
+    python rag/monitoring/dashboard.py
+    python -m rag.monitoring.dashboard
 """
 
 import json
@@ -14,7 +14,8 @@ import re
 from collections import Counter
 from datetime import UTC, datetime
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
+# Logs and reports live outside the package (default: ./monitoring, gitignored)
+_HERE = os.getenv("MONITORING_DIR", os.path.join(os.getcwd(), "monitoring"))
 QUERY_LOG = os.path.join(_HERE, "query_log.jsonl")
 
 # Common English stop words to exclude from topic extraction

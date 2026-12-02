@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "agentmind"
 version = "0.1.0"
@@ -8,6 +12,9 @@ authors = [{ name = "Jamson Ujang" }]
 license = { text = "MIT" }
 # Runtime dependencies are pinned in requirements.txt (dev tools in requirements-dev.txt,
 # optional MLOps extras in requirements-monitoring.txt).
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [project.urls]
 Repository = "https://github.com/Bawilla/agentmind"
@@ -44,5 +51,12 @@ exclude = ['^archive/', '^venv/', '^\.venv']
 # ── Pytest ───────────────────────────────────────────────────────────────────
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "."]
 addopts = "-ra"
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[[tool.mypy.overrides]]
+# New package code is fully typed; the optional tracking/monitoring hooks are legacy.
+module = ["rag.config", "rag.pipeline", "rag.runtime", "rag.ingestion.*", "rag.indexing.*", "rag.retrieval.*", "rag.generation.*", "rag.api.*"]
+disallow_untyped_defs = true
+check_untyped_defs = true

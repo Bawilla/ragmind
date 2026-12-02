@@ -1,6 +1,6 @@
 name: CI
 
-# Lint, then tests. Render deploys main by itself once these checks pass
+# Lint, then type check + tests. Render deploys main by itself once these checks pass
 # (render.yaml: autoDeployTrigger: checksPass), so there is no deploy step here.
 on:
   push:
@@ -42,7 +42,10 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt pytest httpx
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Type check (mypy src/)
+        run: mypy src
 
       - name: Run tests
         run: python -m pytest tests/ -v

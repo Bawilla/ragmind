@@ -22,6 +22,7 @@ ENV HOME=/home/user \
     PATH=/home/user/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     ANONYMIZED_TELEMETRY=False \
+    PYTHONPATH=/home/user/app/src \
     PORT=10000
 WORKDIR /home/user/app
 
@@ -31,15 +32,15 @@ RUN pip install --no-cache-dir --user --upgrade pip && \
     pip install --no-cache-dir --user -r requirements.txt
 
 # Application source
-COPY --chown=user *.py papers.txt ./
-COPY --chown=user monitoring/ ./monitoring/
+COPY --chown=user api.py papers.txt ./
+COPY --chown=user src/ ./src/
 COPY --chown=user scripts/ ./scripts/
 COPY --chown=user static/ ./static/
 
 # Download papers, fetch the ONNX embedding model (~/.cache/chroma) and build
-# the vector index into the image
+# the vector index (+ chunks.jsonl and index_manifest.json) into the image
 RUN python scripts/download_papers.py && \
-    python -c "import api; api._load_or_build_vectorstore()" && \
+    python -m rag.indexing.index && \
     rm -f /home/user/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx.tar.gz
 
 # Render sets PORT at runtime (default 10000)

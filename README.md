@@ -25,7 +25,7 @@ graph TB
     User(["👤 User / Client"])
 
     subgraph Docker["🐳 Docker Container  (port $PORT)"]
-        subgraph API["FastAPI Layer  —  api.py"]
+        subgraph API["FastAPI Layer  —  src/rag/api/app.py"]
             EP1["POST /ask"]
             EP2["POST /ask/stream"]
             EP3["GET /history/{session_id}"]
@@ -106,11 +106,11 @@ graph TB
 
 | Tool | Purpose | File |
 |------|---------|------|
-| **LangGraph** | State-machine orchestration of the CRAG pipeline | `api.py` |
-| **Groq** `openai/gpt-oss-20b` | LLM inference (grading, rewriting, answering); set `GROQ_MODEL` to change | `api.py` |
+| **LangGraph** | State-machine orchestration of the CRAG pipeline | `src/rag/pipeline.py` |
+| **Groq** `openai/gpt-oss-20b` | LLM inference (grading, rewriting, answering); set `GROQ_MODEL` to change | `src/rag/generation/llm.py` |
 | **ChromaDB** | Persistent local vector store (5 papers, 622 chunks) | built into the image |
-| **all-MiniLM-L6-v2** (ONNX, via ChromaDB) | Dense embeddings for similarity search, no PyTorch | `embeddings.py`, `api.py` |
-| **FastAPI** | REST API with SSE streaming and session management | `api.py` |
+| **all-MiniLM-L6-v2** (ONNX, via ChromaDB) | Dense embeddings for similarity search, no PyTorch | `src/rag/indexing/embeddings.py` |
+| **FastAPI** | REST API with SSE streaming and session management | `src/rag/api/app.py` |
 | **DuckDuckGo** (`ddgs`) | Web search fallback when retrieval is insufficient | CRAG nodes |
 | **LangSmith** | Tracing in the prototypes (not yet wired into the live API) | `archive/main6.py`, `archive/tracing.py` |
 | **Docker** + **Render** | Container with the index baked in; free-tier hosting | `Dockerfile`, `render.yaml` |
@@ -119,8 +119,20 @@ graph TB
 
 ```
 agentmind/
-  api.py            # FastAPI app: CRAG as REST + SSE streaming endpoint
-  embeddings.py     # all-MiniLM-L6-v2 on ONNX Runtime (LangChain Embeddings adapter)
+  api.py            # Entry-point shim: `uvicorn api:app` (the app lives in src/rag)
+  src/rag/
+    config.py       # pydantic-settings: models, top_k, chunking, paths, feature flags (env)
+    pipeline.py     # CRAG graph (LangGraph) + the same steps as an SSE event stream
+    runtime.py      # Wires settings, index, retriever, LLM and pipeline together
+    ingestion/      # PDF loading, cleaning, chunking (deterministic chunk ids), section splitter
+    indexing/       # ONNX MiniLM embeddings; Chroma build/load with an index manifest + upserts
+    retrieval/      # Retriever interface, dense retriever, query rewriting, web fallback
+    generation/     # Prompts, Groq client (text + token usage, 429 backoff), chunk grading
+    api/            # FastAPI app, schemas, demo page route, upload guard
+    tracking/       # Optional MLflow / SageMaker hooks (no-ops without the extras)
+    monitoring/     # Optional Evidently drift check + terminal dashboard
+  tests/unit/       # Chunking, indexing (idempotent upserts), grading, LLM retries, routing
+  tests/integration/# API endpoints end to end with a fake retriever and mocked LLM
   Dockerfile        # python:3.11-slim; papers, ONNX model and index baked in
   render.yaml       # Render Blueprint: free Docker web service
   docker-compose.yml # One-command local start (same image, 512 MB cap)
@@ -308,7 +320,7 @@ python archive/view_experiments.py
 # Opens http://localhost:5001
 ```
 
-**Tracker file**: `mlflow_tracker.py`
+**Tracker file**: `src/rag/tracking/mlflow_tracker.py`
 
 ---
 
@@ -321,13 +333,13 @@ an Evidently `DataDriftPreset` report is generated automatically.
 
 **Generate a manual drift report**:
 ```bash
-python -m monitoring.drift_monitor
+PYTHONPATH=src python -m rag.monitoring.drift_monitor
 # Saves → monitoring/reports/drift_report_{timestamp}.html
 ```
 
 **Terminal dashboard** (today's stats, tool breakdown, top topics):
 ```bash
-python monitoring/dashboard.py
+PYTHONPATH=src python -m rag.monitoring.dashboard
 ```
 
 **Alert threshold**: drift score > 0.3 prints a console alert.
@@ -349,7 +361,7 @@ visible in AWS SageMaker Studio.
 aws sagemaker list-experiments --region eu-central-1
 ```
 
-**Tracker file**: `sagemaker_tracker.py`
+**Tracker file**: `src/rag/tracking/sagemaker_tracker.py`
 
 ---
 
