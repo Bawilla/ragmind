@@ -1,4 +1,4 @@
-from rag.pipeline import build_answer_messages, route, summarize_sources, tool_used
+from rag.pipeline import route, summarize_sources, tool_used
 from rag.retrieval.base import RetrievedChunk
 
 
@@ -22,8 +22,3 @@ def test_tool_used():
     assert tool_used(["relevant"], "") == "retrieval"
     assert tool_used(["relevant"], "web") == "both"
     assert tool_used(["irrelevant"], "web") == "web_search"
-
-
-def test_answer_messages_without_context_fall_back_to_general_knowledge():
-    msgs = build_answer_messages("q", [], [], "")
-    assert "general knowledge" in msgs[0].content and msgs[1].content == "q"

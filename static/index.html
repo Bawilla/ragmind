@@ -43,6 +43,14 @@
   ol#trace li.irrelevant { color: var(--bad); }
   .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: .82rem; }
   .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+  #answer sup a { color: var(--accent); text-decoration: none; font-size: .75em; padding: 0 1px; }
+  #answer.refused { color: var(--warn); }
+  ol#cites { margin: 14px 0 0; padding-left: 22px; font-size: .85rem; color: var(--muted); }
+  ol#cites li { margin-bottom: 8px; scroll-margin-top: 16px; }
+  ol#cites li:target { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 6px; }
+  ol#cites .src { color: var(--text); font-weight: 600; }
+  ol#cites .web { color: var(--warn); font-weight: 600; }
+  ol#cites a { color: var(--accent); }
   footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
 </style>
 </head>
@@ -67,6 +75,7 @@
     <section class="card">
       <h2>Answer</h2>
       <div id="answer" class="empty">Ask a question to see the pipeline run.</div>
+      <ol id="cites"></ol>
       <div class="meta" id="meta"></div>
     </section>
     <section class="card">
@@ -81,7 +90,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const form = $("f"), q = $("q"), go = $("go"), answer = $("answer"), trace = $("trace"), meta = $("meta");
+const form = $("f"), q = $("q"), go = $("go"), answer = $("answer"), trace = $("trace"), meta = $("meta"), cites = $("cites");
 const sessionId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
 
 $("ex").addEventListener("click", (e) => {
@@ -96,6 +105,44 @@ function addTrace(msg) {
   trace.appendChild(li);
 }
 
+// Replace the streamed plain text with text + clickable [n] footnote links.
+function renderCitations(text, citations) {
+  const byN = new Map(citations.map((c) => [c.n, c]));
+  answer.textContent = "";
+  let last = 0;
+  for (const m of text.matchAll(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g)) {
+    answer.append(text.slice(last, m.index));
+    const sup = document.createElement("sup");
+    m[1].split(",").map((x) => parseInt(x, 10)).forEach((n) => {
+      const a = document.createElement("a");
+      a.textContent = "[" + n + "]";
+      if (byN.has(n)) a.href = "#cite-" + n;
+      sup.appendChild(a);
+    });
+    answer.appendChild(sup);
+    last = m.index + m[0].length;
+  }
+  answer.append(text.slice(last));
+  cites.innerHTML = "";
+  citations.forEach((c) => {
+    const li = document.createElement("li");
+    li.id = "cite-" + c.n; li.value = c.n;
+    const head = document.createElement("span");
+    if (c.source === "web") {
+      head.className = "web"; head.textContent = "Web result — not from the papers ";
+      const a = document.createElement("a");
+      a.href = c.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = c.url;
+      head.appendChild(a);
+    } else {
+      head.className = "src"; head.textContent = c.source + ", p. " + (c.page + 1);
+    }
+    li.appendChild(head);
+    li.appendChild(document.createElement("br"));
+    li.append("“" + c.snippet + "…”");
+    cites.appendChild(li);
+  });
+}
+
 function pill(text) {
   const s = document.createElement("span");
   s.className = "pill"; s.textContent = text; meta.appendChild(s);
@@ -103,8 +150,8 @@ function pill(text) {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  go.disabled = true; trace.innerHTML = ""; meta.innerHTML = "";
-  answer.textContent = ""; answer.classList.remove("empty");
+  go.disabled = true; trace.innerHTML = ""; meta.innerHTML = ""; cites.innerHTML = "";
+  answer.textContent = ""; answer.classList.remove("empty", "refused");
   try {
     const res = await fetch("/ask/stream", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -125,11 +172,14 @@ form.addEventListener("submit", async (e) => {
         if (ev.type === "status") addTrace(ev.message);
         else if (ev.type === "token") answer.textContent += ev.content;
         else if (ev.type === "done") {
+          if (ev.refused) { answer.classList.add("refused"); pill("not covered by the papers"); }
+          else renderCitations(answer.textContent, ev.citations || []);
+          if (ev.tool_used !== "retrieval" && !ev.refused) pill("includes web results");
           pill("tool: " + ev.tool_used);
           pill((ev.latency_ms / 1000).toFixed(1) + " s");
           const g = ev.chunk_grades;
           pill(`${g.relevant} relevant · ${g.ambiguous} ambiguous · ${g.irrelevant} irrelevant`);
-          ev.sources.forEach((s) => pill(s));
+
         }
       }
     }

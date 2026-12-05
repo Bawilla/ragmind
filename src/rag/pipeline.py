@@ -1,6 +1,13 @@
-"""Corrective RAG (CRAG) pipeline.
+"""Corrective RAG (CRAG) pipeline with grounded, cited answers.
 
-retrieve -> grade_chunks -> (answer | web_search -> answer | rewrite_query -> retrieve)
+retrieve -> (refuse | grade_chunks -> (answer | web_search -> answer | rewrite_query -> retrieve))
+
+* Refusal gate: if the best retrieval score is below ``refusal_threshold`` the
+  question is treated as not covered by the indexed papers and no answer is
+  generated (``refused=True``). Same when nothing relevant survives grading and
+  the web fallback finds nothing.
+* Answers cite the numbered context inline ([1], [2]); the citations come back
+  as ``{n, chunk_id, source, page, snippet}`` (web results: ``source="web"``).
 
 ``CragPipeline.run`` executes the LangGraph graph (used by ``/ask`` and the
 evaluation harness); ``CragPipeline.stream`` runs the same steps as a
@@ -17,12 +24,19 @@ from typing import Any, TypedDict
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from rag.config import Settings
+from rag.generation.citations import (
+    Citation,
+    ContextItem,
+    build_citations,
+    format_context,
+    number_context,
+)
 from rag.generation.grading import grade_batch
 from rag.generation.llm import LLMClient, UsageMeter
-from rag.generation.prompts import ANSWER_SYSTEM, NO_CONTEXT_SYSTEM
+from rag.generation.prompts import ANSWER_SYSTEM, REFUSAL_ANSWER
 from rag.retrieval.base import RetrievedChunk, Retriever
 from rag.retrieval.rewrite import rewrite_query
-from rag.retrieval.web import format_web_context, web_search
+from rag.retrieval.web import WebResult, format_web_context, web_search
 
 
 class CragState(TypedDict):
@@ -31,8 +45,11 @@ class CragState(TypedDict):
     rewrite_count: int
     retrieved: list[RetrievedChunk]
     grades: list[str]
-    web_context: str
+    web_results: list[WebResult]
     answer: str
+    citations: list[Citation]
+    refused: bool
+    refusal_reason: str
     meter: UsageMeter
 
 
@@ -42,10 +59,17 @@ class PipelineResult:
     answer: str
     retrieved: list[RetrievedChunk]
     grades: list[str]
-    web_context: str
+    web_results: list[WebResult]
     rewrite_count: int
     latency_ms: float
     usage: UsageMeter = field(default_factory=UsageMeter)
+    citations: list[Citation] = field(default_factory=list)
+    refused: bool = False
+    refusal_reason: str = ""
+
+    @property
+    def web_context(self) -> str:
+        return format_web_context(self.web_results)
 
     @property
     def sources(self) -> list[str]:
@@ -58,6 +82,10 @@ class PipelineResult:
     @property
     def chunk_grades(self) -> dict[str, int]:
         return count_grades(self.grades)
+
+    @property
+    def top_score(self) -> float | None:
+        return self.retrieved[0].score if self.retrieved else None
 
 
 # ── Shared helpers ───────────────────────────────────────────────────────────
@@ -98,26 +126,25 @@ def count_grades(grades: list[str]) -> dict[str, int]:
     }
 
 
-def build_answer_messages(
-    question: str, retrieved: list[RetrievedChunk], grades: list[str], web_context: str
-) -> list[BaseMessage]:
-    kept = [
-        f"[Paper chunk {i} | {c.source}]\n{c.text.strip()}"
-        for i, (c, g) in enumerate(zip(retrieved, grades, strict=False), 1)
-        if g != "irrelevant"
+def should_refuse(retrieved: list[RetrievedChunk], threshold: float) -> bool:
+    """Refusal gate on the best retrieval score (off when threshold <= 0)."""
+    if threshold <= 0:
+        return False
+    return not retrieved or retrieved[0].score < threshold
+
+
+def context_items(
+    retrieved: list[RetrievedChunk], grades: list[str], web_results: list[WebResult]
+) -> list[ContextItem]:
+    kept = [c for c, g in zip(retrieved, grades, strict=False) if g != "irrelevant"]
+    return number_context(kept, web_results)
+
+
+def build_answer_messages(question: str, items: list[ContextItem]) -> list[BaseMessage]:
+    return [
+        SystemMessage(content=ANSWER_SYSTEM),
+        HumanMessage(content=f"Sources:\n{format_context(items)}\n\nQuestion: {question}"),
     ]
-    sections = []
-    if kept:
-        sections.append("=== Retrieved Paper Context ===\n" + "\n\n".join(kept))
-    if web_context:
-        sections.append("=== Web Search Results ===\n" + web_context)
-    combined = "\n\n".join(sections)
-    if combined:
-        return [
-            SystemMessage(content=ANSWER_SYSTEM),
-            HumanMessage(content=f"Context:\n{combined}\n\nQuestion: {question}"),
-        ]
-    return [SystemMessage(content=NO_CONTEXT_SYSTEM), HumanMessage(content=question)]
 
 
 # ── Pipeline ─────────────────────────────────────────────────────────────────
@@ -135,8 +162,24 @@ class CragPipeline:
         print(f"\n[Node: retrieve] {f'(rewrite #{n})' if n else ''}  query={q!r}")
         retrieved = self.retriever.retrieve(q, self.settings.top_k)
         for i, c in enumerate(retrieved, 1):
-            print(f"  Chunk {i} [{c.source} p.{c.page}]")
-        return {"retrieved": retrieved, "grades": [], "web_context": ""}
+            print(f"  Chunk {i} [{c.source} p.{c.page}] score={c.score:.3f}")
+        return {"retrieved": retrieved, "grades": [], "web_results": []}
+
+    def _gate(self, state: CragState) -> str:
+        if state.get("rewrite_count", 0) == 0 and should_refuse(
+            state["retrieved"], self.settings.refusal_threshold
+        ):
+            return "refuse"
+        return "grade_chunks"
+
+    def _refuse(self, state: CragState) -> dict[str, Any]:
+        top = state["retrieved"][0].score if state["retrieved"] else 0.0
+        print(f"\n[Node: refuse]  top score {top:.3f} < {self.settings.refusal_threshold}")
+        return {
+            "answer": REFUSAL_ANSWER,
+            "refused": True,
+            "refusal_reason": "low_retrieval_score",
+        }
 
     def _grade(self, state: CragState) -> dict[str, Any]:
         chunks = [c.text for c in state["retrieved"]]
@@ -157,7 +200,7 @@ class CragPipeline:
         print(f"\n[Node: web_search]  query={q!r}")
         results = web_search(q, self.settings.web_max_results)
         print(f"  Got {len(results)} web results." if results else "  No web results.")
-        return {"web_context": format_web_context(results)}
+        return {"web_results": results}
 
     def _rewrite(self, state: CragState) -> dict[str, Any]:
         n = state.get("rewrite_count", 0)
@@ -169,25 +212,28 @@ class CragPipeline:
         return {"question": new_q, "rewrite_count": n + 1}
 
     def _answer(self, state: CragState) -> dict[str, Any]:
-        messages = build_answer_messages(
-            state["original_question"], state["retrieved"], state["grades"], state["web_context"]
-        )
-        kept = sum(g != "irrelevant" for g in state["grades"])
-        web = "yes" if state["web_context"] else "no"
-        print(f"\n[Node: answer]  kept={kept}/{len(state['grades'])}, web={web}")
-        return {"answer": self.llm.invoke(messages, state["meter"]).text}
+        items = context_items(state["retrieved"], state["grades"], state["web_results"])
+        print(f"\n[Node: answer]  context items={len(items)}")
+        if not items:
+            return {"answer": REFUSAL_ANSWER, "refused": True, "refusal_reason": "no_context"}
+        messages = build_answer_messages(state["original_question"], items)
+        answer = self.llm.invoke(messages, state["meter"]).text
+        return {"answer": answer, "citations": build_citations(answer, items)}
 
     def _build_graph(self) -> Any:
         from langgraph.graph import END, StateGraph
 
         g = StateGraph(CragState)
         g.add_node("retrieve", self._retrieve)
+        g.add_node("refuse", self._refuse)
         g.add_node("grade_chunks", self._grade)
         g.add_node("web_search", self._web)
         g.add_node("rewrite_query", self._rewrite)
         g.add_node("answer", self._answer)
         g.set_entry_point("retrieve")
-        g.add_edge("retrieve", "grade_chunks")
+        g.add_conditional_edges(
+            "retrieve", self._gate, {"refuse": "refuse", "grade_chunks": "grade_chunks"}
+        )
         g.add_conditional_edges(
             "grade_chunks",
             self._route,
@@ -195,6 +241,7 @@ class CragPipeline:
         )
         g.add_edge("web_search", "answer")
         g.add_edge("rewrite_query", "retrieve")
+        g.add_edge("refuse", END)
         g.add_edge("answer", END)
         return g.compile()
 
@@ -206,8 +253,11 @@ class CragPipeline:
             "rewrite_count": 0,
             "retrieved": [],
             "grades": [],
-            "web_context": "",
+            "web_results": [],
             "answer": "",
+            "citations": [],
+            "refused": False,
+            "refusal_reason": "",
             "meter": UsageMeter(),
         }
 
@@ -219,10 +269,13 @@ class CragPipeline:
             answer=final["answer"],
             retrieved=final["retrieved"],
             grades=final["grades"],
-            web_context=final["web_context"],
+            web_results=final["web_results"],
             rewrite_count=final["rewrite_count"],
             latency_ms=round((time.perf_counter() - t0) * 1000, 1),
             usage=final["meter"],
+            citations=final["citations"],
+            refused=final["refused"],
+            refusal_reason=final["refusal_reason"],
         )
 
     def stream(self, question: str) -> Iterator[dict[str, Any]]:
@@ -237,12 +290,39 @@ class CragPipeline:
         rewrite_count = 0
         retrieved: list[RetrievedChunk] = []
         grades: list[str] = []
-        web_context = ""
+        web_results: list[WebResult] = []
+
+        def result(answer: str, **kw: Any) -> dict[str, Any]:
+            return {
+                "type": "result",
+                "result": PipelineResult(
+                    question=question,
+                    answer=answer,
+                    retrieved=retrieved,
+                    grades=grades,
+                    web_results=web_results,
+                    rewrite_count=rewrite_count,
+                    latency_ms=round((time.perf_counter() - t0) * 1000, 1),
+                    usage=meter,
+                    **kw,
+                ),
+            }
 
         while True:
             yield {"type": "status", "message": f"Retrieving chunks for: {current!r}"}
             retrieved = self.retriever.retrieve(current, self.settings.top_k)
             yield {"type": "status", "message": f"Retrieved {len(retrieved)} chunks"}
+
+            if rewrite_count == 0 and should_refuse(retrieved, self.settings.refusal_threshold):
+                top = retrieved[0].score if retrieved else 0.0
+                yield {
+                    "type": "status",
+                    "message": f"Best match scores {top:.2f} (< {self.settings.refusal_threshold}) "
+                    "— not covered by the indexed papers",
+                }
+                yield {"type": "token", "content": REFUSAL_ANSWER}
+                yield result(REFUSAL_ANSWER, refused=True, refusal_reason="low_retrieval_score")
+                return
 
             yield {"type": "status", "message": f"Grading {len(retrieved)} chunks..."}
             grades = grade_batch(self.llm, current, [c.text for c in retrieved], meter)
@@ -260,34 +340,29 @@ class CragPipeline:
                 yield {"type": "status", "message": f"Query rewritten to: {current!r}"}
                 continue
 
-            web_context = ""
+            web_results = []
             if step == "web_search" and self.settings.web_fallback:
                 yield {"type": "status", "message": "Searching web (DuckDuckGo)..."}
-                results = web_search(question, self.settings.web_max_results)
-                if results:
-                    web_context = format_web_context(results)
-                    yield {"type": "status", "message": f"Got {len(results)} web results"}
-                else:
-                    yield {"type": "status", "message": "No web results returned"}
+                web_results = web_search(question, self.settings.web_max_results)
+                yield {
+                    "type": "status",
+                    "message": f"Got {len(web_results)} web results"
+                    if web_results
+                    else "No web results returned",
+                }
             break
 
+        items = context_items(retrieved, grades, web_results)
+        if not items:
+            yield {"type": "status", "message": "Nothing relevant found — not answering"}
+            yield {"type": "token", "content": REFUSAL_ANSWER}
+            yield result(REFUSAL_ANSWER, refused=True, refusal_reason="no_context")
+            return
+
         yield {"type": "status", "message": "Generating answer..."}
-        messages = build_answer_messages(question, retrieved, grades, web_context)
         answer = ""
-        for token in self.llm.stream(messages, meter):
+        for token in self.llm.stream(build_answer_messages(question, items), meter):
             answer += token
             yield {"type": "token", "content": token}
-
-        yield {
-            "type": "result",
-            "result": PipelineResult(
-                question=question,
-                answer=answer,
-                retrieved=retrieved,
-                grades=grades,
-                web_context=web_context,
-                rewrite_count=rewrite_count,
-                latency_ms=round((time.perf_counter() - t0) * 1000, 1),
-                usage=meter,
-            ),
-        }
+        answer = answer.strip()
+        yield result(answer, citations=build_citations(answer, items))

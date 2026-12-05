@@ -4,6 +4,7 @@
     "chunk_size": 400,
     "chunk_overlap": 50,
     "use_bm25": true,
-    "use_reranker": true
+    "use_reranker": true,
+    "refusal_threshold": 0.0
   }
 }

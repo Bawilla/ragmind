@@ -18,7 +18,7 @@ CHUNK = RetrievedChunk(
     "c1", "RAG stands for Retrieval-Augmented Generation.", "rag_original.pdf", 1, 0.9
 )
 GRADE_OK = '["relevant"]'
-ANSWER = "RAG combines retrieval of relevant documents with LLM generation."
+ANSWER = "RAG combines retrieval of relevant documents with LLM generation [1]."
 
 
 class FakeRetriever:
@@ -63,6 +63,17 @@ def test_ask(client_factory):
     assert body["tool_used"] == "retrieval"
     assert body["chunk_grades"] == {"relevant": 1, "irrelevant": 0, "ambiguous": 0}
     assert body["latency_ms"] >= 0 and body["session_id"]
+    assert body["refused"] is False
+    assert body["citations"] == [
+        {
+            "n": 1,
+            "chunk_id": "c1",
+            "source": "rag_original.pdf",
+            "page": 1,
+            "snippet": "RAG stands for Retrieval-Augmented Generation.",
+            "url": "",
+        }
+    ]
 
 
 def test_ask_with_session(client_factory):
@@ -103,6 +114,14 @@ def test_ask_stream_events(client_factory):
     assert "".join(e["content"] for e in events if e["type"] == "token") == ANSWER
     done = events[-1]
     assert done["sources"] == ["rag_original.pdf:1"] and done["tool_used"] == "retrieval"
+    assert [c["n"] for c in done["citations"]] == [1] and done["refused"] is False
+
+
+def test_ask_refuses_below_threshold(client_factory):
+    r = client_factory([], refusal_threshold=0.95).post("/ask", json={"question": "GraphRAG?"})
+    body = r.json()
+    assert r.status_code == 200 and body["refused"] is True and body["citations"] == []
+    assert "indexed papers" in body["answer"]
 
 
 def test_upload_disabled_by_default(client_factory):
