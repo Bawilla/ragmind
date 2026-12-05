@@ -2,7 +2,7 @@
  "config": "hybrid_rerank_400",
  "description": "Chunks 400/50 + hybrid BM25/dense RRF candidates reranked by the ONNX cross-encoder, keep 5",
  "date": "2026-12-05",
- "git_sha": "unknown",
+ "git_sha": "9cfb553",
  "index_version": "9f772bad821a1e05",
  "n_chunks": 1200,
  "settings": {

@@ -2,7 +2,7 @@
  "config": "rerank_800",
  "description": "Chunks 800/100 + dense top-20 reranked by the ONNX cross-encoder, keep 5",
  "date": "2026-12-05",
- "git_sha": "unknown",
+ "git_sha": "9cfb553",
  "index_version": "b27a7e34e03214da",
  "n_chunks": 622,
  "settings": {
@@ -2510,6 +2510,12 @@
      "score": 0.0025335961152236856
     },
     {
+     "chunk_id": "4aea916a7c110d1337f692aed4d46297",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.002449245735391144
+    },
+    {
      "chunk_id": "d4dd4c99ac289d3dec892bec9d002fa4",
      "source": "corrective_rag.pdf",
      "page": 1,
@@ -2526,12 +2532,6 @@
      "source": "rag_survey.pdf",
      "page": 4,
      "score": 0.000609663953970225
-    },
-    {
-     "chunk_id": "ecf12cada3ceb6096892eb51440a882b",
-     "source": "corrective_rag.pdf",
-     "page": 5,
-     "score": 0.0005554857607694667
     }
    ],
    "top_score": 0.0025335961152236856
