@@ -1,0 +1,10 @@
+# Evaluation harness (evals/). Install into a SEPARATE virtualenv:
+#   python -m venv .venv-eval
+#   .venv-eval/Scripts/pip install -r requirements.txt     (Windows; bin/ on Linux/macOS)
+#   .venv-eval/Scripts/pip install -r requirements-eval.txt
+# Ragas needs a newer langchain-core and NumPy 2 than the slim runtime image pins,
+# so keep it out of the app's environment.
+ragas==0.4.4
+numpy>=2,<2.5
+pyarrow>=24
+huggingface-hub<2.0
