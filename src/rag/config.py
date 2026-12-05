@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     # Off by default so strangers can't add PDFs to the public demo's index.
     enable_upload: bool = False
     enable_tracking: bool = True  # optional MLflow / SageMaker / Evidently hooks
+    # In-memory LRU cache for identical (question, config) answers on the demo
+    answer_cache_size: int = 256  # 0 disables it
+    answer_cache_ttl_s: float = 3600.0
 
     def chunking_signature(self) -> dict[str, object]:
         """The settings that change chunk boundaries (part of the index version)."""

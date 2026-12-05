@@ -1,0 +1,50 @@
+name: Weekly eval
+
+# Full evaluation (retrieval + Ragas judge) of the shipped config. Spends Groq
+# tokens, so it is manual or weekly only. Needs the GROQ_API_KEY repository
+# secret (Settings → Secrets and variables → Actions); without it the job fails
+# at the first LLM call.
+on:
+  workflow_dispatch:
+    inputs:
+      include_unverified:
+        description: "Also count golden items not yet hand-verified"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 4 * * 1"  # Mondays 04:00 UTC
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install app + eval dependencies
+        # two steps on purpose: Ragas upgrades langchain-core/NumPy past the runtime pins
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-eval.txt
+
+      - name: Download papers
+        run: python scripts/download_papers.py
+
+      - name: Full eval
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python evals/run_eval.py --config default \
+            ${{ inputs.include_unverified && '--include-unverified' || '' }} \
+            --output evals/results/weekly_default.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/weekly_default.json

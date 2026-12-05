@@ -15,14 +15,16 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -36,6 +38,14 @@ from rag.api.schemas import (
     UploadResponse,
 )
 from rag.config import get_settings
+from rag.observability import (
+    AnswerCache,
+    config_fingerprint,
+    finish_trace,
+    log_request,
+    request_record,
+    request_trace,
+)
 from rag.pipeline import PipelineResult
 from rag.runtime import Runtime, build_runtime
 
@@ -43,6 +53,7 @@ load_dotenv()
 
 # Set in lifespan (tests assign a fake before the client starts).
 RUNTIME: Runtime | None = None
+ANSWER_CACHE: AnswerCache | None = None
 
 # In-memory session store: session_id -> list of {"question": ..., "answer": ...}
 SESSION_STORE: dict[str, list[dict[str, str]]] = {}
@@ -128,19 +139,16 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
-@app.post("/ask", response_model=AskResponse)
-def ask(req: AskRequest) -> AskResponse:
-    rt = get_runtime()
-    session_id = req.session_id or str(uuid.uuid4())
-    try:
-        result = rt.pipeline.run(req.question)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+def _answer_cache() -> AnswerCache:
+    global ANSWER_CACHE
+    if ANSWER_CACHE is None:
+        settings = RUNTIME.settings if RUNTIME else get_settings()
+        ANSWER_CACHE = AnswerCache(settings.answer_cache_size, settings.answer_cache_ttl_s)
+    return ANSWER_CACHE
 
-    SESSION_STORE.setdefault(session_id, []).append(
-        {"question": req.question, "answer": result.answer}
-    )
-    response = AskResponse(
+
+def _to_response(result: PipelineResult, session_id: str) -> AskResponse:
+    return AskResponse(
         answer=result.answer,
         sources=result.sources,
         tool_used=result.tool_used,
@@ -150,34 +158,98 @@ def ask(req: AskRequest) -> AskResponse:
         citations=[CitationModel.model_validate(c.to_dict()) for c in result.citations],
         refused=result.refused,
     )
-    _track(req.question, session_id, result, rt)
-    return response
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask(req: AskRequest, response: Response) -> AskResponse:
+    rt = get_runtime()
+    session_id = req.session_id or str(uuid.uuid4())
+    request_id = uuid.uuid4().hex[:16]
+    response.headers["X-Request-ID"] = request_id
+    cache = _answer_cache()
+    key = AnswerCache.key(req.question, config_fingerprint(rt.settings))
+    t0 = time.perf_counter()
+
+    cached = cache.get(key)
+    with request_trace(request_id, "/ask", req.question, rt.settings) as run:
+        if cached is not None:
+            result = replace(cached, latency_ms=round((time.perf_counter() - t0) * 1000, 1))
+        else:
+            try:
+                result = rt.pipeline.run(req.question)
+            except Exception as exc:
+                log_request(
+                    {
+                        "event": "error",
+                        "request_id": request_id,
+                        "endpoint": "/ask",
+                        "error": repr(exc),
+                    }
+                )
+                raise HTTPException(status_code=500, detail=str(exc)) from exc
+            cache.put(key, result)
+        record = request_record(request_id, "/ask", result, rt.settings, cached=cached is not None)
+        finish_trace(run, record, result.answer)
+    log_request(record)
+
+    SESSION_STORE.setdefault(session_id, []).append(
+        {"question": req.question, "answer": result.answer}
+    )
+    if cached is None:
+        _track(req.question, session_id, result, rt)
+    return _to_response(result, session_id)
 
 
 def _sse(data: dict[str, Any]) -> str:
     return f"data: {json.dumps(data)}\n\n"
 
 
-def _stream_events(rt: Runtime, question: str, session_id: str) -> Iterator[str]:
-    for event in rt.pipeline.stream(question):
-        if event["type"] != "result":
-            yield _sse(event)
-            continue
-        result: PipelineResult = event["result"]
-        SESSION_STORE.setdefault(session_id, []).append(
-            {"question": question, "answer": result.answer}
+def _done_event(result: PipelineResult, cached: bool) -> dict[str, Any]:
+    return {
+        "type": "done",
+        "sources": result.sources,
+        "tool_used": result.tool_used,
+        "chunk_grades": result.chunk_grades,
+        "latency_ms": result.latency_ms,
+        "citations": [c.to_dict() for c in result.citations],
+        "refused": result.refused,
+        "cached": cached,
+    }
+
+
+def _stream_events(rt: Runtime, question: str, session_id: str, request_id: str) -> Iterator[str]:
+    cache = _answer_cache()
+    key = AnswerCache.key(question, config_fingerprint(rt.settings))
+    t0 = time.perf_counter()
+    cached = cache.get(key)
+    with request_trace(request_id, "/ask/stream", question, rt.settings) as run:
+        result: PipelineResult
+        if cached is not None:
+            result = replace(cached, latency_ms=round((time.perf_counter() - t0) * 1000, 1))
+            yield _sse(
+                {"type": "status", "message": "Same question asked recently — served from cache"}
+            )
+            yield _sse({"type": "token", "content": result.answer})
+        else:
+            final: PipelineResult | None = None
+            for event in rt.pipeline.stream(question):
+                if event["type"] == "result":
+                    final = event["result"]
+                else:
+                    yield _sse(event)
+            if final is None:  # pragma: no cover - the pipeline always ends with a result
+                return
+            result = final
+            cache.put(key, result)
+        record = request_record(
+            request_id, "/ask/stream", result, rt.settings, cached=cached is not None
         )
-        yield _sse(
-            {
-                "type": "done",
-                "sources": result.sources,
-                "tool_used": result.tool_used,
-                "chunk_grades": result.chunk_grades,
-                "latency_ms": result.latency_ms,
-                "citations": [c.to_dict() for c in result.citations],
-                "refused": result.refused,
-            }
-        )
+        finish_trace(run, record, result.answer)
+    log_request(record)
+    SESSION_STORE.setdefault(session_id, []).append({"question": question, "answer": result.answer})
+    if cached is None:
+        _track(question, session_id, result, rt)
+    yield _sse(_done_event(result, cached is not None))
 
 
 @app.post("/ask/stream")
@@ -187,14 +259,19 @@ def ask_stream(req: AskRequest) -> StreamingResponse:
     Event types:
       {"type": "status",  "message": "..."}        — pipeline progress
       {"type": "token",   "content": "..."}         — answer token
-      {"type": "done",    "sources": [...], ...}    — final metadata
+      {"type": "done",    "sources": [...], "citations": [...], "refused": ..., ...}
     """
     rt = get_runtime()
     session_id = req.session_id or str(uuid.uuid4())
+    request_id = uuid.uuid4().hex[:16]
     return StreamingResponse(
-        _stream_events(rt, req.question, session_id),
+        _stream_events(rt, req.question, session_id, request_id),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "X-Request-ID": request_id,
+        },
     )
 
 

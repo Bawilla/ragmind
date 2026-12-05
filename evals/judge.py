@@ -88,7 +88,11 @@ def judge_rows(
     cache = DiskCache("judge")
     metrics: dict[str, Any] | None = None
     scored = 0
-    todo = [it for it in items if it["answerable"] and "answer" in rows.get(it["id"], {})]
+    todo = [
+        it
+        for it in items
+        if it["answerable"] and it["type"] != "adversarial" and "answer" in rows.get(it["id"], {})
+    ]
     for n, it in enumerate(todo, 1):
         row = rows[it["id"]]
         if row.get("refused"):
