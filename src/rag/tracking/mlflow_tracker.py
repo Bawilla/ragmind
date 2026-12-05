@@ -1,11 +1,11 @@
 """
-AgentMind — mlflow_tracker.py
+AgentMind — rag/tracking/mlflow_tracker.py
 
 Wraps every /ask request to log experiment data to MLflow.
 Saves to ./mlruns/ directory locally.
 
 Usage:
-    import mlflow_tracker
+    from rag.tracking import mlflow_tracker
     mlflow_tracker.init()          # call once at startup
     mlflow_tracker.log_ask_run(question, session_id, response)
 """

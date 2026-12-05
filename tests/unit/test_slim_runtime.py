@@ -1,8 +1,8 @@
 """
-Tests for the slim (Render, 512 MB) runtime:
-  - embeddings.OnnxMiniLMEmbeddings — LangChain adapter around chromadb's ONNX MiniLM
-  - mlflow_tracker / sagemaker_tracker — silent no-ops when the optional MLOps
-    packages (requirements-monitoring.txt) are not installed
+Slim (Render, 512 MB) runtime:
+  - OnnxMiniLMEmbeddings — LangChain adapter around chromadb's ONNX MiniLM
+  - tracking hooks are silent no-ops when the optional MLOps packages
+    (requirements-monitoring.txt) are not installed
 """
 
 import builtins
@@ -14,9 +14,6 @@ import numpy as np
 import pytest
 
 
-# ---------------------------------------------------------------------------
-# Embeddings adapter
-# ---------------------------------------------------------------------------
 class _FakeOnnx:
     """Stands in for ONNXMiniLM_L6_V2 so the test never downloads the model."""
 
@@ -32,7 +29,7 @@ class _FakeOnnx:
 @pytest.fixture
 def onnx_embeddings():
     with patch("chromadb.utils.embedding_functions.ONNXMiniLM_L6_V2", _FakeOnnx):
-        from embeddings import OnnxMiniLMEmbeddings
+        from rag.indexing.embeddings import OnnxMiniLMEmbeddings
 
         yield OnnxMiniLMEmbeddings()
 
@@ -57,16 +54,15 @@ def test_embed_query_and_empty_input(onnx_embeddings):
     assert onnx_embeddings._fn.calls == [["abc"]]  # no call for []
 
 
-def test_api_uses_onnx_embeddings_not_torch():
-    import api
+def test_runtime_uses_onnx_embeddings_not_torch():
+    import rag.runtime
 
-    assert api.OnnxMiniLMEmbeddings.__module__ == "embeddings"
-    assert not hasattr(api, "HuggingFaceEmbeddings")
+    src = open(rag.runtime.__file__, encoding="utf-8").read()
+    assert "OnnxMiniLMEmbeddings" in src
+    assert "torch" not in sys.modules
+    assert "sentence_transformers" not in sys.modules
 
 
-# ---------------------------------------------------------------------------
-# Optional MLOps — trackers must be no-ops without their packages
-# ---------------------------------------------------------------------------
 def _block_imports(*names):
     real_import = builtins.__import__
 
@@ -79,7 +75,7 @@ def _block_imports(*names):
 
 
 def test_mlflow_tracker_is_noop_without_mlflow(capsys):
-    import mlflow_tracker
+    from rag.tracking import mlflow_tracker
 
     mlflow_tracker = importlib.reload(mlflow_tracker)
     with _block_imports("mlflow"), patch.dict(sys.modules, {"mlflow": None}):
@@ -98,7 +94,7 @@ def test_mlflow_tracker_is_noop_without_mlflow(capsys):
 
 
 def test_sagemaker_tracker_is_noop_without_sdk():
-    import sagemaker_tracker
+    from rag.tracking import sagemaker_tracker
 
     sagemaker_tracker = importlib.reload(sagemaker_tracker)
     with _block_imports("boto3", "sagemaker", "smexperiments"):

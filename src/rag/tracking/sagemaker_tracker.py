@@ -1,5 +1,5 @@
 """
-AgentMind — sagemaker_tracker.py
+AgentMind — rag/tracking/sagemaker_tracker.py
 
 Logs each /ask request as a SageMaker Experiment trial so all production
 runs are visible in AWS SageMaker Studio.
@@ -10,7 +10,7 @@ Prerequisites:
                      sagemaker:AssociateTrialComponent
 
 Usage:
-    import sagemaker_tracker
+    from rag.tracking import sagemaker_tracker
     sagemaker_tracker.init()                    # call once at startup
     sagemaker_tracker.log_trial(question, response_dict)
 """

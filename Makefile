@@ -14,6 +14,7 @@ install:  ## Install runtime dependencies
 
 dev-install: install  ## Install runtime + dev tools and the pre-commit hooks
 	$(PYTHON) -m pip install -r requirements-dev.txt
+	$(PYTHON) -m pip install --no-deps -e .
 	pre-commit install
 
 lint:  ## Ruff lint + format check
@@ -24,8 +25,8 @@ format:  ## Auto-fix lint issues and format
 	ruff check --fix .
 	ruff format .
 
-typecheck:  ## Mypy (lenient for now)
-	mypy api.py embeddings.py mlflow_tracker.py sagemaker_tracker.py monitoring scripts
+typecheck:  ## Mypy on src/ (new package code is strictly typed)
+	mypy src
 
 test:  ## Run the test suite
 	$(PYTHON) -m pytest
