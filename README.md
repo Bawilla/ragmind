@@ -72,13 +72,13 @@ Every mean comes with a 95% bootstrap CI (2,000 resamples over questions). Compa
 | Answerable | 54: 10 per paper, plus 4 that need two papers |
 | Unanswerable | 10: nearby topics the papers don't cover, such as GraphRAG, ColPali and late chunking |
 | Adversarial | 3: prompt-injection attempts |
-| Phrasing probe | 6, not yet verified: casual and acronym phrasings of answerable questions, for the refusal gate |
+| Paraphrase probe | 6: casual and acronym phrasings of answerable questions, reported on their own (see below) |
 | By type | 23 factual, 21 conceptual, 13 comparison, 7 multi-hop |
 
 - Items were drafted by an LLM from the papers' text, then **hand-checked by the project owner** against the cited pages (December 2026). The review fixed 3 items: two gained a second gold page, and one question was reworded to remove an ambiguity.
 - Each answerable item quotes its supporting passage. A script checked every quote as an exact substring of the cited page.
 - Unanswerable topics were checked against the full text of all five papers.
-- The 67 items above the probe are `"verified": true`; the 6 probe items are not yet, so no metric below counts them. The set is still small, so the confidence intervals below are wide.
+- All 73 items are `"verified": true`. The 6 paraphrase-probe items were written after a refusal failure was found, to probe it, so like the adversarial items they're reported on their own and not counted in the metrics below. The set is still small, so the confidence intervals below are wide.
 
 ### Results (hand-verified golden set, 54 answerable questions)
 
@@ -149,7 +149,7 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 - **LLM-judge bias.** Ragas scores come from an LLM judge, which favours fluent answers and has its own variance.
 - **Free tier.** About a minute of cold start after idling, and Groq rate limits: 8K tokens per minute and 200K per day for each model.
 - **Slow on 0.1 CPU.** A warm answer takes about 27 s (median of 9, arm64 build at `--cpus=0.1`). About 23 s of that is retrieval, half of it the reranker; at 1 CPU retrieval takes under 0.5 s. See [evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md).
-- **The refusal gate misses casual phrasings.** The golden set's questions are carefully worded, and only 2 of 54 are wrongly refused. Six informally phrased questions the papers do answer, such as "How does CRAG decide when to fall back to web search?" (best score 0.57), fared much worse: 4 of 6 were refused. They are a small, not yet verified probe ([evals/results/2026-12-05_refusal_paraphrase_probe.md](evals/results/2026-12-05_refusal_paraphrase_probe.md)), but they show the 2/54 rate is optimistic for real use.
+- **The refusal gate misses casual phrasings.** The golden set's questions are carefully worded, and only 2 of 54 are wrongly refused. Six informally phrased questions the papers do answer, such as "How does CRAG decide when to fall back to web search?" (best score 0.57), fared much worse: 4 of 6 were refused. They're a small, targeted probe, verified by the owner and kept out of the main metrics ([evals/results/2026-12-05_refusal_paraphrase_probe.md](evals/results/2026-12-05_refusal_paraphrase_probe.md)), but they show the 2/54 rate is optimistic for real use. On them, retrieval scores recall@5 0.50 and MRR 0.29, against 0.926 and 0.903 on the main set.
 - **English only.** Both embedding models are English-only.
 - **Web fallback.** Answers that use the web depend on what DuckDuckGo returns at the time.
 

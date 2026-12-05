@@ -4,8 +4,12 @@ The golden set's questions are carefully worded, and the gate wrongly refuses 2 
 them. The demo's own example, "How does CRAG decide when to fall back to web search?", is
 refused too, so six informally phrased questions were added to `evals/golden.jsonl` as
 `para-01` … `para-06`, each answered by the papers with an evidence quote checked as an exact
-substring of its cited page. **They are unverified** (`"verified": false`) until the owner
-reviews them, so no reported metric or CI gate counts them.
+substring of its cited page. The owner has verified them. Because they were written to probe
+a failure already found, they have their own type, `paraphrase`, and like the adversarial
+items are kept out of the main metrics, the refusal sweep and the CI gate.
+`run_eval.py` reports them in a separate `summary.paraphrase` block; in
+`2026-12-05_hybrid_rerank_800_retrieval.json` (run at `6f78c34`) that block shows recall@5 0.50
+and MRR 0.29 over the six, with the same top scores as the table below.
 
 Shipped retrieval (`hybrid_rerank_800`, one pair per ONNX run) at `f40a000`'s image, gate at
 `REFUSAL_THRESHOLD=0.70`. "Gold rank" is the position of the first chunk from a gold page in
