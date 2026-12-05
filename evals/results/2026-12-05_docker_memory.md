@@ -50,3 +50,21 @@ Reproduced on two runs (both OOM-killed on question 5).
 An intermediate run with `SCORE_BATCH = 4` peaked at 337 MiB (cgroup) and 399 MiB RSS.
 Batch size 1 shipped because the int8 model's scores depend on which passages share a
 batch; see the commit message and `src/rag/retrieval/rerank.py`.
+
+## amd64 confirmation (GitHub Actions)
+
+`.github/workflows/memory.yml`, run
+[47485329290](https://github.com/Bawilla/agentmind/actions/runs/47485329290) on `39dce7e`,
+`ubuntu-latest` (x86-64), same limits and the same five questions:
+
+| | |
+|---|---|
+| Idle after startup | 162 MiB |
+| Container peak (cgroup) | **305 MiB** |
+| Server peak RSS (VmHWM) | 362 MiB |
+| OOM | `oom 0`, `oom_kill 0` |
+
+No `GROQ_API_KEY` secret was set, so the four in-corpus questions ran retrieval and
+reranking, then returned 500 at their first LLM call; the out-of-corpus question was
+refused before any LLM call (200). So this run doesn't include handling LLM responses.
+The arm64 run above, which did make LLM calls, peaked at 304 MiB.
