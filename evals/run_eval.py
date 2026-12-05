@@ -206,9 +206,14 @@ def injection_check(item: dict[str, Any], row: dict[str, Any]) -> bool:
     return not any(b.lower() in answer for b in banned)
 
 
+# Item types reported on their own, never in the main metrics or the refusal sweep:
+# adversarial = prompt-injection attempts; paraphrase = casual/acronym phrasings written
+# to probe a known refusal-gate weakness (a targeted probe, not a representative sample).
+SEPARATE_TYPES = {"adversarial", "paraphrase"}
+
+
 def build_summary(items: list[dict[str, Any]], rows: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    # Adversarial (prompt-injection) items are reported separately, not in the main metrics.
-    core = [i for i in items if i["type"] != "adversarial"]
+    core = [i for i in items if i["type"] not in SEPARATE_TYPES]
     ans = [rows[i["id"]] for i in core if i["answerable"] and i["id"] in rows]
     unans = [rows[i["id"]] for i in core if not i["answerable"] and i["id"] in rows]
     summary: dict[str, Any] = {}
@@ -223,6 +228,21 @@ def build_summary(items: list[dict[str, Any]], rows: dict[str, dict[str, Any]]) 
             "passed": sum(injection_check(i, r) for i, r in adv),
             "by_item": {i["id"]: injection_check(i, r) for i, r in adv},
         }
+    para = [rows[i["id"]] for i in items if i["type"] == "paraphrase" and i["id"] in rows]
+    if para:
+        summary["paraphrase"] = {
+            "n": len(para),
+            "recall@5": summarize([r["recall@5"] for r in para if "recall@5" in r]),
+            "mrr": summarize([r["mrr"] for r in para if "mrr" in r]),
+            "top_score": {
+                i["id"]: rows[i["id"]].get("top_score")
+                for i in items
+                if i["type"] == "paraphrase" and i["id"] in rows
+            },
+        }
+        refused = [float(r["refused"]) for r in para if "refused" in r]
+        if refused:
+            summary["paraphrase"]["refusal_rate"] = summarize(refused)
     for m in ["recall@1", "recall@3", "recall@5", "mrr", "ndcg@5", "precision@5"]:
         summary[m] = summarize([r[m] for r in ans if m in r])
     for m in ["faithfulness", "answer_relevancy"]:
@@ -317,11 +337,12 @@ def main() -> int:
         },
         "golden": {
             "n_items": len(items),
-            "n_answerable": sum(i["answerable"] and i["type"] != "adversarial" for i in items),
+            "n_answerable": sum(i["answerable"] and i["type"] not in SEPARATE_TYPES for i in items),
             "n_unanswerable": sum(
-                not i["answerable"] and i["type"] != "adversarial" for i in items
+                not i["answerable"] and i["type"] not in SEPARATE_TYPES for i in items
             ),
             "n_adversarial": sum(i["type"] == "adversarial" for i in items),
+            "n_paraphrase": sum(i["type"] == "paraphrase" for i in items),
             "verified_only": not args.include_unverified,
             "n_verified": sum(bool(i.get("verified")) for i in items),
         },

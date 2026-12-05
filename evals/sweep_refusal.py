@@ -24,12 +24,13 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_FALSE_REFUSAL = 0.05
+SEPARATE = {"adversarial", "paraphrase"}
 
 
 def sweep(rows: list[dict[str, Any]], thresholds: list[float]) -> list[dict[str, float]]:
-    # Adversarial (prompt-injection) items are neither answerable nor unanswerable
-    # questions about the papers; run_eval.py leaves them out of these counts too.
-    core = [r for r in rows if r.get("type") != "adversarial" and r.get("top_score") is not None]
+    # Adversarial (prompt-injection) and paraphrase-probe items are reported on their own;
+    # run_eval.py leaves them out of these counts too (see SEPARATE_TYPES there).
+    core = [r for r in rows if r.get("type") not in SEPARATE and r.get("top_score") is not None]
     ans = [r["top_score"] for r in core if r["answerable"]]
     una = [r["top_score"] for r in core if not r["answerable"]]
     out = []
@@ -67,7 +68,7 @@ def main() -> int:
     scores = sorted(
         r["top_score"]
         for r in data["rows"]
-        if r.get("top_score") is not None and r.get("type") != "adversarial"
+        if r.get("top_score") is not None and r.get("type") not in SEPARATE
     )
     lo, hi = scores[0], scores[-1]
     grid = sorted({round(lo + (hi - lo) * i / 40, 4) for i in range(41)} | {0.0})

@@ -60,13 +60,13 @@ def fmt(s: dict[str, Any] | None, digits: int = 3) -> str:
 
 
 def per_question(r: dict[str, Any], metric: str) -> dict[str, float]:
-    # Answerable questions only, as in run_eval.py's metrics: adversarial
-    # (prompt-injection) items can be flagged answerable but aren't scored there.
+    # Answerable questions only, as in run_eval.py's metrics: adversarial and
+    # paraphrase-probe items can be flagged answerable but aren't scored there.
     return {
         row["id"]: float(row[metric])
         for row in r["rows"]
         if row.get("answerable")
-        and row.get("type") != "adversarial"
+        and row.get("type") not in {"adversarial", "paraphrase"}
         and row.get(metric) is not None
     }
 
