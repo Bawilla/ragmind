@@ -1,0 +1,2970 @@
+{
+ "config": "hybrid_rerank_section",
+ "description": "Section-aware chunks (800/100 cap) + hybrid BM25/dense RRF candidates reranked by the ONNX cross-encoder",
+ "date": "2026-12-05",
+ "git_sha": "225d680",
+ "index_version": "f14d340847ce4400",
+ "n_chunks": 700,
+ "settings": {
+  "groq_model": "openai/gpt-oss-20b",
+  "llm_temperature": 0.0,
+  "reasoning_effort": "low",
+  "llm_max_retries": 8,
+  "llm_min_interval_s": 0.0,
+  "llm_tpm_limit": 7000,
+  "top_k": 5,
+  "max_rewrites": 2,
+  "use_bm25": true,
+  "use_reranker": true,
+  "candidate_k": 20,
+  "rrf_k": 60,
+  "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "web_fallback": true,
+  "refusal_threshold": 0.0,
+  "web_max_results": 3,
+  "chunk_strategy": "section",
+  "chunk_size": 800,
+  "chunk_overlap": 100,
+  "clean_text": false,
+  "embed_model": "all-MiniLM-L6-v2",
+  "collection_name": "langchain",
+  "enable_upload": false,
+  "enable_tracking": false,
+  "answer_cache_size": 256,
+  "answer_cache_ttl_s": 3600.0
+ },
+ "golden": {
+  "n_items": 67,
+  "n_answerable": 54,
+  "n_unanswerable": 10,
+  "n_adversarial": 3,
+  "verified_only": true,
+  "n_verified": 67
+ },
+ "mode": "retrieval-only",
+ "judge_model": null,
+ "n_judged": 0,
+ "quota_exhausted": false,
+ "summary": {
+  "recall@1": {
+   "mean": 0.7592592592592593,
+   "ci_low": 0.6481481481481481,
+   "ci_high": 0.8611111111111112,
+   "n": 54
+  },
+  "recall@3": {
+   "mean": 0.8981481481481481,
+   "ci_low": 0.8240740740740741,
+   "ci_high": 0.9629629629629629,
+   "n": 54
+  },
+  "recall@5": {
+   "mean": 0.9351851851851852,
+   "ci_low": 0.8796296296296297,
+   "ci_high": 0.9814814814814815,
+   "n": 54
+  },
+  "mrr": {
+   "mean": 0.8777777777777779,
+   "ci_low": 0.8049382716049381,
+   "ci_high": 0.9450771604938272,
+   "n": 54
+  },
+  "ndcg@5": {
+   "mean": 0.46034497542356523,
+   "ci_low": 0.4049072801370144,
+   "ci_high": 0.5166909982046948,
+   "n": 54
+  },
+  "precision@5": {
+   "mean": 0.37037037037037024,
+   "ci_low": 0.3185185185185184,
+   "ci_high": 0.4259259259259258,
+   "n": 54
+  }
+ },
+ "rows": [
+  {
+   "id": "rag-01",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "ddf7fc69fe02918fd86fa0894b9f6f5b",
+     "source": "rag_original.pdf",
+     "page": 3,
+     "score": 0.9963850602797721
+    },
+    {
+     "chunk_id": "1a21c81bbe4671706b014f58026196db",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.608441717170416
+    },
+    {
+     "chunk_id": "6e6cecf380bb4af448aaee5070703b19",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.47206376685901547
+    },
+    {
+     "chunk_id": "61f4ded47d0ce518e33dc6a9247087c5",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.33989834662500445
+    },
+    {
+     "chunk_id": "bcede101720033eb65d09b3e7e36ced6",
+     "source": "rag_survey.pdf",
+     "page": 6,
+     "score": 0.30511253945264233
+    }
+   ],
+   "top_score": 0.9963850602797721,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "rag-02",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "263ad40738ce89afb5aeb039c95f527d",
+     "source": "rag_original.pdf",
+     "page": 17,
+     "score": 0.9898160860983941
+    },
+    {
+     "chunk_id": "d6928954c6cd59f220ee14b667c10ef8",
+     "source": "rag_original.pdf",
+     "page": 1,
+     "score": 0.9786043017365192
+    },
+    {
+     "chunk_id": "78212bb5a7d3e8532daa192c87f5fee9",
+     "source": "rag_original.pdf",
+     "page": 2,
+     "score": 0.9702074161004763
+    },
+    {
+     "chunk_id": "97f203f3df2cb37c79a46e3ab976c264",
+     "source": "self_rag.pdf",
+     "page": 3,
+     "score": 0.6815421979224005
+    },
+    {
+     "chunk_id": "786037690102e2446ea560c8919f3fc6",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.6699316959516043
+    }
+   ],
+   "top_score": 0.9898160860983941,
+   "recall@1": 0.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 0.3333333333333333,
+   "ndcg@5": 0.16958010263680806,
+   "precision@5": 0.2
+  },
+  {
+   "id": "rag-03",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "5871f74ec90462d49acffb483a543c03",
+     "source": "rag_original.pdf",
+     "page": 6,
+     "score": 0.9986491673769943
+    },
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.2762126540643897
+    },
+    {
+     "chunk_id": "f5f84428e93c156b389404f2315d6c43",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.18972488382307634
+    },
+    {
+     "chunk_id": "8233aa7d322c402448ae9daf049b08c1",
+     "source": "rag_original.pdf",
+     "page": 4,
+     "score": 0.1801646218452968
+    },
+    {
+     "chunk_id": "19917f0987e365f0f78d246bc9207549",
+     "source": "rag_original.pdf",
+     "page": 8,
+     "score": 0.16945815444468493
+    }
+   ],
+   "top_score": 0.9986491673769943,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "rag-04",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "199f8ea3f884a31b34b991bd9e4fa00e",
+     "source": "rag_original.pdf",
+     "page": 16,
+     "score": 0.99652190327132
+    },
+    {
+     "chunk_id": "44a7c12c8785d25b70151bd38b56799b",
+     "source": "rag_original.pdf",
+     "page": 16,
+     "score": 0.98703683935505
+    },
+    {
+     "chunk_id": "d307a22dd64bd10c566c6cc01788f91b",
+     "source": "rag_original.pdf",
+     "page": 18,
+     "score": 0.27599717931064505
+    },
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.03144209395033406
+    },
+    {
+     "chunk_id": "ddf7fc69fe02918fd86fa0894b9f6f5b",
+     "source": "rag_original.pdf",
+     "page": 3,
+     "score": 0.028702611159809804
+    }
+   ],
+   "top_score": 0.99652190327132,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "rag-05",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "66a6a1a694009e1c245a833a61614f5b",
+     "source": "rag_original.pdf",
+     "page": 3,
+     "score": 0.9728234701930314
+    },
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.465489925118636
+    },
+    {
+     "chunk_id": "1d42d9b3b99e7b35a3295f033f5b5b7c",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 0.24180728727389855
+    },
+    {
+     "chunk_id": "87d522acd3b77ae23cb02edf7d166864",
+     "source": "rag_survey.pdf",
+     "page": 1,
+     "score": 0.23627939908992396
+    },
+    {
+     "chunk_id": "263ad40738ce89afb5aeb039c95f527d",
+     "source": "rag_original.pdf",
+     "page": 17,
+     "score": 0.19520977772499282
+    }
+   ],
+   "top_score": 0.9728234701930314,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "rag-06",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.9947226776455331
+    },
+    {
+     "chunk_id": "b294e642fd5f976f7abc79ab6cd4640d",
+     "source": "rag_original.pdf",
+     "page": 8,
+     "score": 0.9890159741271201
+    },
+    {
+     "chunk_id": "94272697897fbaf51d6f37f3ba553218",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.9882597267576916
+    },
+    {
+     "chunk_id": "58937994aaaeb1c394dfac18ebd06553",
+     "source": "rag_original.pdf",
+     "page": 1,
+     "score": 0.9410759148323523
+    },
+    {
+     "chunk_id": "754f45e4dfa5c3bc1686e4f09c4341d0",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.940673819769976
+    }
+   ],
+   "top_score": 0.9947226776455331,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "rag-07",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "03b8471f80962541819c3dcc63e30cce",
+     "source": "rag_original.pdf",
+     "page": 18,
+     "score": 0.9927545464353076
+    },
+    {
+     "chunk_id": "a08617f7c8a018748c904bdf97a37bfa",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.15509215512361704
+    },
+    {
+     "chunk_id": "054f5a30cf9009426432b9e89b8e9e13",
+     "source": "rag_survey.pdf",
+     "page": 1,
+     "score": 0.14273249748602612
+    },
+    {
+     "chunk_id": "cce49f5b4183810cf5632e61d64fe294",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.13379420687655963
+    },
+    {
+     "chunk_id": "8024e7f3298020dab52c49dc6c1ad4d0",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.08901440345870168
+    }
+   ],
+   "top_score": 0.9927545464353076,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3903800499921017,
+   "precision@5": 0.2
+  },
+  {
+   "id": "rag-08",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "78212bb5a7d3e8532daa192c87f5fee9",
+     "source": "rag_original.pdf",
+     "page": 2,
+     "score": 0.9985328019783681
+    },
+    {
+     "chunk_id": "f51cd69256f8091764bc693e9bb89c7a",
+     "source": "rag_original.pdf",
+     "page": 2,
+     "score": 0.9968295889826111
+    },
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.9967802760592935
+    },
+    {
+     "chunk_id": "b15a8d9a676a4bec477a4a407b6fcded",
+     "source": "rag_original.pdf",
+     "page": 2,
+     "score": 0.9966955933063698
+    },
+    {
+     "chunk_id": "5c8b479ff94d2c6beecb73c316cbeef5",
+     "source": "rag_original.pdf",
+     "page": 16,
+     "score": 0.9952358394734454
+    }
+   ],
+   "top_score": 0.9985328019783681,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6992148198508501,
+   "precision@5": 0.6
+  },
+  {
+   "id": "rag-09",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "9c9c302bab53f6c56ebc4a62d0b01fff",
+     "source": "rag_original.pdf",
+     "page": 6,
+     "score": 0.9985584415599272
+    },
+    {
+     "chunk_id": "65900b751801af7f049d94155b2098b7",
+     "source": "rag_original.pdf",
+     "page": 1,
+     "score": 0.6035223405871182
+    },
+    {
+     "chunk_id": "a40d63526ac76dc2dc7d26e19f4828af",
+     "source": "rag_original.pdf",
+     "page": 6,
+     "score": 0.39527660904459294
+    },
+    {
+     "chunk_id": "16c83bd0aa69b85bcdae4134e75cc00c",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.31291975031953534
+    },
+    {
+     "chunk_id": "69ec09bce970bab2ddb83238e3058dc7",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.1971205255362913
+    }
+   ],
+   "top_score": 0.9985584415599272,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5087403079104241,
+   "precision@5": 0.4
+  },
+  {
+   "id": "rag-10",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "5c8b479ff94d2c6beecb73c316cbeef5",
+     "source": "rag_original.pdf",
+     "page": 16,
+     "score": 0.9992946992940239
+    },
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.9988752602555611
+    },
+    {
+     "chunk_id": "39f26395683a8bf0527c30f8f68a9285",
+     "source": "rag_original.pdf",
+     "page": 4,
+     "score": 0.9666564293897483
+    },
+    {
+     "chunk_id": "6e161e47c729d37b3d46bb9b61ed78e3",
+     "source": "rag_original.pdf",
+     "page": 17,
+     "score": 0.867736677872967
+    },
+    {
+     "chunk_id": "d46d12c898bd42af3ee149733733dd6a",
+     "source": "rag_original.pdf",
+     "page": 3,
+     "score": 0.8507641674234101
+    }
+   ],
+   "top_score": 0.9992946992940239,
+   "recall@1": 0.5,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "crag-01",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "c3950bb61151d982beb03094a9ed92c7",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9909889311582861
+    },
+    {
+     "chunk_id": "7e64f2c704e18655ecc4f20512a5714c",
+     "source": "corrective_rag.pdf",
+     "page": 4,
+     "score": 0.9433727726777933
+    },
+    {
+     "chunk_id": "f10978773cac66a0484d1909bbff0eb4",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.8806575893947455
+    },
+    {
+     "chunk_id": "7c190bd3c6b1158e920f822d81734922",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.6111072220230385
+    },
+    {
+     "chunk_id": "1aec5c5be0a22378eb170546bfd1ff22",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.4836746185413047
+    }
+   ],
+   "top_score": 0.9909889311582861,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.48522855511632257,
+   "precision@5": 0.4
+  },
+  {
+   "id": "crag-02",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "a53e0877f8e93a40e76cbe2d4e57dc73",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.998701697044853
+    },
+    {
+     "chunk_id": "40b4bd88fc90cb43cf8133b142d3cd07",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.9939971326205173
+    },
+    {
+     "chunk_id": "94292a1e0e023175992fe729b8a72335",
+     "source": "self_rag.pdf",
+     "page": 6,
+     "score": 0.8845658033224448
+    },
+    {
+     "chunk_id": "1aec5c5be0a22378eb170546bfd1ff22",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.8808593195545164
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.8576629938712983
+    }
+   ],
+   "top_score": 0.998701697044853,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "crag-03",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "1172bd3cc43555090b9b905040ab8fa3",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.9976116695702446
+    },
+    {
+     "chunk_id": "7c190bd3c6b1158e920f822d81734922",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9701626854088267
+    },
+    {
+     "chunk_id": "a0877b1d8503b05fb56401ceb4067f30",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.8896045684975596
+    },
+    {
+     "chunk_id": "b9761a0a416b5851ece654e5da783701",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.6164291744092569
+    },
+    {
+     "chunk_id": "e7123050fd15aef46f0ce4ab9bf20258",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.5066359537627723
+    }
+   ],
+   "top_score": 0.9976116695702446,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5855700749881525,
+   "precision@5": 0.4
+  },
+  {
+   "id": "crag-04",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "40b4bd88fc90cb43cf8133b142d3cd07",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.9993363191111004
+    },
+    {
+     "chunk_id": "a53e0877f8e93a40e76cbe2d4e57dc73",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9983481485669736
+    },
+    {
+     "chunk_id": "ec045e5a13c5a725d19f13d4372aff13",
+     "source": "corrective_rag.pdf",
+     "page": 6,
+     "score": 0.9522541887825454
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9344601412768105
+    },
+    {
+     "chunk_id": "35fb0f003ee922ea4874039697b814a5",
+     "source": "corrective_rag.pdf",
+     "page": 6,
+     "score": 0.8763818818228152
+    }
+   ],
+   "top_score": 0.9993363191111004,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "crag-05",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "9be2592af6ac78560ebf0420f834f7a6",
+     "source": "corrective_rag.pdf",
+     "page": 4,
+     "score": 0.998106498482671
+    },
+    {
+     "chunk_id": "c4752c71b9b4bbd385bb879780eba234",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9645374318539888
+    },
+    {
+     "chunk_id": "ee365b5548536289c222ba66dae2177a",
+     "source": "corrective_rag.pdf",
+     "page": 15,
+     "score": 0.9391986259851743
+    },
+    {
+     "chunk_id": "0e30c5bf66dcf3a56545ccfec400ccfc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.8883784161325841
+    },
+    {
+     "chunk_id": "5be59f6cc75a12b791fa66b2120bba8b",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.676027543429329
+    }
+   ],
+   "top_score": 0.998106498482671,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "crag-06",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "32d3d8eb1fa482086e2aad5451596a47",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.9977862966145722
+    },
+    {
+     "chunk_id": "0aaffeedbcada640da3ed26ccd8abb27",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.9940894859052113
+    },
+    {
+     "chunk_id": "0e30c5bf66dcf3a56545ccfec400ccfc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.9323562521014338
+    },
+    {
+     "chunk_id": "dc626ace5f2c1855b683a50d039cbae4",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9229089553631964
+    },
+    {
+     "chunk_id": "45d659c251748ea1a052debf60e09b33",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.7621569895344494
+    }
+   ],
+   "top_score": 0.9977862966145722,
+   "recall@1": 0.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 0.5,
+   "ndcg@5": 0.21398626473452756,
+   "precision@5": 0.2
+  },
+  {
+   "id": "crag-07",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "4f7fea399c26186b0f88a424fd71b476",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.9967834927633241
+    },
+    {
+     "chunk_id": "786037690102e2446ea560c8919f3fc6",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.8844184116937008
+    },
+    {
+     "chunk_id": "5be59f6cc75a12b791fa66b2120bba8b",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.8082899409412111
+    },
+    {
+     "chunk_id": "a994a64fbcdd4be4530f3aa1707428cc",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.7137332786381966
+    },
+    {
+     "chunk_id": "e7123050fd15aef46f0ce4ab9bf20258",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.6552199297692186
+    }
+   ],
+   "top_score": 0.9967834927633241,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6548086577531307,
+   "precision@5": 0.6
+  },
+  {
+   "id": "crag-08",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "7f0e86586ebd6258e53e29ec936edd39",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.9973563425759354
+    },
+    {
+     "chunk_id": "c39af49ecfb0b7578d52fab9c2719694",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.9839289080110958
+    },
+    {
+     "chunk_id": "1172bd3cc43555090b9b905040ab8fa3",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.9769705529966831
+    },
+    {
+     "chunk_id": "e7123050fd15aef46f0ce4ab9bf20258",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.9199856810381744
+    },
+    {
+     "chunk_id": "7c190bd3c6b1158e920f822d81734922",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.8929911377518053
+    }
+   ],
+   "top_score": 0.9973563425759354,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6992148198508501,
+   "precision@5": 0.6
+  },
+  {
+   "id": "crag-09",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "b77d0996908ba2f2031976bdb0b58f4f",
+     "source": "corrective_rag.pdf",
+     "page": 9,
+     "score": 0.9935218199502673
+    },
+    {
+     "chunk_id": "fd39ec097a4281a3ec635bd502247023",
+     "source": "corrective_rag.pdf",
+     "page": 9,
+     "score": 0.9343647854940607
+    },
+    {
+     "chunk_id": "57b57c583523e0661e0e1391e41138a7",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.8169401506599158
+    },
+    {
+     "chunk_id": "3d4d0e3d42040f14510a8fa6f5935b26",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.626001508198007
+    },
+    {
+     "chunk_id": "32d3d8eb1fa482086e2aad5451596a47",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.6199310005585462
+    }
+   ],
+   "top_score": 0.9935218199502673,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "crag-10",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "0e30c5bf66dcf3a56545ccfec400ccfc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.9967696027011121
+    },
+    {
+     "chunk_id": "c4752c71b9b4bbd385bb879780eba234",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9906152151170119
+    },
+    {
+     "chunk_id": "3361e9b31719afec91b90cb58d41b37d",
+     "source": "corrective_rag.pdf",
+     "page": 9,
+     "score": 0.9763881272339076
+    },
+    {
+     "chunk_id": "a0877b1d8503b05fb56401ceb4067f30",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.9761274983721159
+    },
+    {
+     "chunk_id": "45d659c251748ea1a052debf60e09b33",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.9705698012407469
+    }
+   ],
+   "top_score": 0.9967696027011121,
+   "recall@1": 0.5,
+   "recall@3": 0.5,
+   "recall@5": 0.5,
+   "mrr": 1.0,
+   "ndcg@5": 0.4703652827859579,
+   "precision@5": 0.4
+  },
+  {
+   "id": "selfrag-01",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "c6d50c5e2c32166943359c0873dc60af",
+     "source": "self_rag.pdf",
+     "page": 6,
+     "score": 0.9887323223416096
+    },
+    {
+     "chunk_id": "770d568661245583a235be217cc0680e",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.9419765671639986
+    },
+    {
+     "chunk_id": "b9761a0a416b5851ece654e5da783701",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.926262835357954
+    },
+    {
+     "chunk_id": "7c190bd3c6b1158e920f822d81734922",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9133832875869965
+    },
+    {
+     "chunk_id": "82bcf78a02c09fc7036002adef8ea144",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.9081687802665365
+    }
+   ],
+   "top_score": 0.9887323223416096,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "selfrag-02",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "a53e0877f8e93a40e76cbe2d4e57dc73",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9971506581582439
+    },
+    {
+     "chunk_id": "fc5a3700cc573fff5216d275e58746e8",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.975441634979623
+    },
+    {
+     "chunk_id": "94292a1e0e023175992fe729b8a72335",
+     "source": "self_rag.pdf",
+     "page": 6,
+     "score": 0.9382257122985779
+    },
+    {
+     "chunk_id": "7c190bd3c6b1158e920f822d81734922",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9342706623645496
+    },
+    {
+     "chunk_id": "2ed6585020af8ff19420690e144ce6bc",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.7962849084177666
+    }
+   ],
+   "top_score": 0.9971506581582439,
+   "recall@1": 0.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 0.3333333333333333,
+   "ndcg@5": 0.16958010263680806,
+   "precision@5": 0.2
+  },
+  {
+   "id": "selfrag-03",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "57bd06ce3886b05b03f52c70cce08ad6",
+     "source": "self_rag.pdf",
+     "page": 4,
+     "score": 0.9363828890905406
+    },
+    {
+     "chunk_id": "529844e8a540bdabc7e050c6ede832b7",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 0.7483400847765871
+    },
+    {
+     "chunk_id": "b9761a0a416b5851ece654e5da783701",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.6059282027090404
+    },
+    {
+     "chunk_id": "97eeadc26af8518e0175f2619dfeb62e",
+     "source": "self_rag.pdf",
+     "page": 0,
+     "score": 0.5882098979033336
+    },
+    {
+     "chunk_id": "1172bd3cc43555090b9b905040ab8fa3",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.5513982141238493
+    }
+   ],
+   "top_score": 0.9363828890905406,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "selfrag-04",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "713b182b002c4ebd816df09b6cf131a0",
+     "source": "self_rag.pdf",
+     "page": 16,
+     "score": 0.9823057781362058
+    },
+    {
+     "chunk_id": "57bd06ce3886b05b03f52c70cce08ad6",
+     "source": "self_rag.pdf",
+     "page": 4,
+     "score": 0.9134715601745971
+    },
+    {
+     "chunk_id": "33b93a488abf40a64ea5c555023383ed",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 0.9040222045064116
+    },
+    {
+     "chunk_id": "53491c5c73fbe5caf377b36ce4e80ccf",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.8989493278422676
+    },
+    {
+     "chunk_id": "31ebea73de8bb15bc72f163d1f5347c4",
+     "source": "self_rag.pdf",
+     "page": 16,
+     "score": 0.8541009174226365
+    }
+   ],
+   "top_score": 0.9823057781362058,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.4703652827859579,
+   "precision@5": 0.4
+  },
+  {
+   "id": "selfrag-05",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "770d568661245583a235be217cc0680e",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.9998853213741923
+    },
+    {
+     "chunk_id": "82bcf78a02c09fc7036002adef8ea144",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.9984886174800437
+    },
+    {
+     "chunk_id": "97eeadc26af8518e0175f2619dfeb62e",
+     "source": "self_rag.pdf",
+     "page": 0,
+     "score": 0.9962482505944772
+    },
+    {
+     "chunk_id": "b9761a0a416b5851ece654e5da783701",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.9940369588171694
+    },
+    {
+     "chunk_id": "363c7aed106bc920fbade0c2e218a665",
+     "source": "self_rag.pdf",
+     "page": 4,
+     "score": 0.973606327520049
+    }
+   ],
+   "top_score": 0.9998853213741923,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "selfrag-06",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "4487f19f9d4fee0acfcd62586d7e4655",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.983185154927599
+    },
+    {
+     "chunk_id": "82bcf78a02c09fc7036002adef8ea144",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.9785006428530918
+    },
+    {
+     "chunk_id": "2ed6585020af8ff19420690e144ce6bc",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.9743664715099161
+    },
+    {
+     "chunk_id": "94272697897fbaf51d6f37f3ba553218",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.9245056663974737
+    },
+    {
+     "chunk_id": "4a420f43108eaa77bb0685d5ebe4113a",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.8045816939182875
+    }
+   ],
+   "top_score": 0.983185154927599,
+   "recall@1": 0.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 0.5,
+   "ndcg@5": 0.21398626473452756,
+   "precision@5": 0.2
+  },
+  {
+   "id": "selfrag-07",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "3b6ee83a87d40f399b163fc2b4592d17",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.9852356724670037
+    },
+    {
+     "chunk_id": "c645473817ce82e001f2c2cfcad8befb",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.9495053572067234
+    },
+    {
+     "chunk_id": "5b618bd22224fa0e255fb52288aa05db",
+     "source": "self_rag.pdf",
+     "page": 7,
+     "score": 0.8800911282337148
+    },
+    {
+     "chunk_id": "2ed6585020af8ff19420690e144ce6bc",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.8438742148644778
+    },
+    {
+     "chunk_id": "fc5a3700cc573fff5216d275e58746e8",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.8387007927601186
+    }
+   ],
+   "top_score": 0.9852356724670037,
+   "recall@1": 0.5,
+   "recall@3": 0.5,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.830419897363192,
+   "precision@5": 0.8
+  },
+  {
+   "id": "selfrag-08",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "8b2fed79cfb12e107d10095e00c5009c",
+     "source": "self_rag.pdf",
+     "page": 2,
+     "score": 0.9100041153554945
+    },
+    {
+     "chunk_id": "078ffa1ff155a52d6c5b5b319634cf8f",
+     "source": "self_rag.pdf",
+     "page": 2,
+     "score": 0.7902829268912179
+    },
+    {
+     "chunk_id": "97eeadc26af8518e0175f2619dfeb62e",
+     "source": "self_rag.pdf",
+     "page": 0,
+     "score": 0.7758108248809074
+    },
+    {
+     "chunk_id": "e3648f25758264c1ae1a5fd0ceb45d6d",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.7423757111841041
+    },
+    {
+     "chunk_id": "4f7fea399c26186b0f88a424fd71b476",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.19984301361264278
+    }
+   ],
+   "top_score": 0.9100041153554945,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "selfrag-09",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "786037690102e2446ea560c8919f3fc6",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.9932652445238185
+    },
+    {
+     "chunk_id": "c645473817ce82e001f2c2cfcad8befb",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.9858737881302049
+    },
+    {
+     "chunk_id": "4f7fea399c26186b0f88a424fd71b476",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.9620001777426646
+    },
+    {
+     "chunk_id": "16b91fee8f4201e499a8060d2e6c3d24",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.9548403679072193
+    },
+    {
+     "chunk_id": "12268d916fe67e63e35a86be8d406386",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.9355486454082815
+    }
+   ],
+   "top_score": 0.9932652445238185,
+   "recall@1": 0.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 0.5,
+   "ndcg@5": 0.21398626473452756,
+   "precision@5": 0.2
+  },
+  {
+   "id": "selfrag-10",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "fc5a3700cc573fff5216d275e58746e8",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.9378868373231731
+    },
+    {
+     "chunk_id": "02506617afb97c3aa34ba03db4e77fc4",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.8982939034019202
+    },
+    {
+     "chunk_id": "12268d916fe67e63e35a86be8d406386",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.8920209122446843
+    },
+    {
+     "chunk_id": "69ec09bce970bab2ddb83238e3058dc7",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.8520625144874434
+    },
+    {
+     "chunk_id": "ceab46f976cb1e8f43b8ca388ed1bbcf",
+     "source": "self_rag.pdf",
+     "page": 8,
+     "score": 0.41807529080621314
+    }
+   ],
+   "top_score": 0.9378868373231731,
+   "recall@1": 0.5,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 1.0,
+   "precision@5": 1.0
+  },
+  {
+   "id": "survey-01",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "7eef62d26c50fec4045cffcfb6144df8",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.9844752680672
+    },
+    {
+     "chunk_id": "b54b26fe4cae8d648a30bd0bd0a1a3b6",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.7345361222458797
+    },
+    {
+     "chunk_id": "ec045e5a13c5a725d19f13d4372aff13",
+     "source": "corrective_rag.pdf",
+     "page": 6,
+     "score": 0.6808036241825975
+    },
+    {
+     "chunk_id": "68434fb212c5101e64d4cf41139d0f40",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.6251887298799137
+    },
+    {
+     "chunk_id": "054f5a30cf9009426432b9e89b8e9e13",
+     "source": "rag_survey.pdf",
+     "page": 1,
+     "score": 0.3236494342830576
+    }
+   ],
+   "top_score": 0.9844752680672,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.48522855511632257,
+   "precision@5": 0.4
+  },
+  {
+   "id": "survey-02",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "19bf88dcb906f3d00b7c665ccad1e2dd",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.9708263339165115
+    },
+    {
+     "chunk_id": "7eef62d26c50fec4045cffcfb6144df8",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.8042616604885288
+    },
+    {
+     "chunk_id": "ac2837f9c4e138180a62420006917cbb",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.5900767647815395
+    },
+    {
+     "chunk_id": "5021e04f6f31389081b37abb9f4fa694",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.49402958267572367
+    },
+    {
+     "chunk_id": "b54b26fe4cae8d648a30bd0bd0a1a3b6",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.4006448285104227
+    }
+   ],
+   "top_score": 0.9708263339165115,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6992148198508501,
+   "precision@5": 0.6
+  },
+  {
+   "id": "survey-03",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "16c83bd0aa69b85bcdae4134e75cc00c",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.9730818636835161
+    },
+    {
+     "chunk_id": "a53e0877f8e93a40e76cbe2d4e57dc73",
+     "source": "corrective_rag.pdf",
+     "page": 14,
+     "score": 0.25063478551723917
+    },
+    {
+     "chunk_id": "d840d556f241873a5d989684ff3ef0bd",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.174320179894324
+    },
+    {
+     "chunk_id": "5e79a1ecdb2c2df8e40c5ca682eda2bf",
+     "source": "self_rag.pdf",
+     "page": 5,
+     "score": 0.15530800386593127
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.06411188094779402
+    }
+   ],
+   "top_score": 0.9730818636835161,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "survey-04",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "6cc081acc69eb3e6a589367e38887c97",
+     "source": "rag_survey.pdf",
+     "page": 7,
+     "score": 0.6463412380469543
+    },
+    {
+     "chunk_id": "f0822e03aca2287d79af4b98f43359aa",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.03559860944407354
+    },
+    {
+     "chunk_id": "5b618bd22224fa0e255fb52288aa05db",
+     "source": "self_rag.pdf",
+     "page": 7,
+     "score": 0.005417480257540248
+    },
+    {
+     "chunk_id": "3da43299b92a7f9ad13334a860cf3582",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.0014591618644479113
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.0014248487638135491
+    }
+   ],
+   "top_score": 0.6463412380469543,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "survey-05",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "f0822e03aca2287d79af4b98f43359aa",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.9428856573592845
+    },
+    {
+     "chunk_id": "a873fa7fcd5b5d5cc8215ea76089e844",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.6330415492734556
+    },
+    {
+     "chunk_id": "a08617f7c8a018748c904bdf97a37bfa",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.41509280080982014
+    },
+    {
+     "chunk_id": "c4752c71b9b4bbd385bb879780eba234",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.40432009770434035
+    },
+    {
+     "chunk_id": "2301b5fbd3f2dcd02f750b1219379381",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.3943725740579345
+    }
+   ],
+   "top_score": 0.9428856573592845,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "survey-06",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "c18b63917ad305eca002144cb725d64d",
+     "source": "rag_survey.pdf",
+     "page": 9,
+     "score": 0.881132803757643
+    },
+    {
+     "chunk_id": "e661207855ebe94078661ce367a62f22",
+     "source": "rag_survey.pdf",
+     "page": 3,
+     "score": 0.7357710752484486
+    },
+    {
+     "chunk_id": "1a21c81bbe4671706b014f58026196db",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.6279825761601695
+    },
+    {
+     "chunk_id": "61f4ded47d0ce518e33dc6a9247087c5",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.3802654292073487
+    },
+    {
+     "chunk_id": "3671ad6be78df4eed8cff3b0228664cc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.3122480708095409
+    }
+   ],
+   "top_score": 0.881132803757643,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "survey-07",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "fd6c0b90f6f4c6f0e1ce9377de32bf17",
+     "source": "rag_survey.pdf",
+     "page": 10,
+     "score": 0.9731724553975806
+    },
+    {
+     "chunk_id": "e89d8ce5829f71455a259518b83d5035",
+     "source": "rag_survey.pdf",
+     "page": 10,
+     "score": 0.9553854455221339
+    },
+    {
+     "chunk_id": "d86cf7c5c3be6917430a10ed8b8b56ac",
+     "source": "rag_survey.pdf",
+     "page": 10,
+     "score": 0.948738157783128
+    },
+    {
+     "chunk_id": "eb4cd141b05a675d946b5a859e5aada4",
+     "source": "rag_survey.pdf",
+     "page": 10,
+     "score": 0.9181554026216061
+    },
+    {
+     "chunk_id": "3671ad6be78df4eed8cff3b0228664cc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.7173052778414128
+    }
+   ],
+   "top_score": 0.9731724553975806,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.8687949224876582,
+   "precision@5": 0.8
+  },
+  {
+   "id": "survey-08",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "94272697897fbaf51d6f37f3ba553218",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.5930824786256862
+    },
+    {
+     "chunk_id": "47203b84090e44b72cfb11f0d5994ca0",
+     "source": "rag_survey.pdf",
+     "page": 0,
+     "score": 0.5739642349041016
+    },
+    {
+     "chunk_id": "754f45e4dfa5c3bc1686e4f09c4341d0",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.40090063919562885
+    },
+    {
+     "chunk_id": "fd6925ed616b3568c49279c5da3cf397",
+     "source": "rag_survey.pdf",
+     "page": 1,
+     "score": 0.14809094244068552
+    },
+    {
+     "chunk_id": "1d42d9b3b99e7b35a3295f033f5b5b7c",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 0.11507244121878359
+    }
+   ],
+   "top_score": 0.5930824786256862,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5087403079104241,
+   "precision@5": 0.4
+  },
+  {
+   "id": "survey-09",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "1ea89ea70ee9abe2af2891ec9c74c7c6",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.9635829635475025
+    },
+    {
+     "chunk_id": "4fc2e2e4f55d2c5ef1f066af35666d34",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.9446957506932376
+    },
+    {
+     "chunk_id": "cce49f5b4183810cf5632e61d64fe294",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.713155593138594
+    },
+    {
+     "chunk_id": "3671ad6be78df4eed8cff3b0228664cc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.6489193298305204
+    },
+    {
+     "chunk_id": "2d34c3bd9fff4e1b75000f7a9646bff0",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.4551193358152621
+    }
+   ],
+   "top_score": 0.9635829635475025,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.7227265726449519,
+   "precision@5": 0.6
+  },
+  {
+   "id": "survey-10",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "8a30acf7ff5ea395abc275f2ed0eee87",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.9955529462904441
+    },
+    {
+     "chunk_id": "87037bd897874becbb2c376c947eba77",
+     "source": "rag_survey.pdf",
+     "page": 3,
+     "score": 0.9909794221252617
+    },
+    {
+     "chunk_id": "87d522acd3b77ae23cb02edf7d166864",
+     "source": "rag_survey.pdf",
+     "page": 1,
+     "score": 0.8946497959238112
+    },
+    {
+     "chunk_id": "054f5a30cf9009426432b9e89b8e9e13",
+     "source": "rag_survey.pdf",
+     "page": 1,
+     "score": 0.8940546713026644
+    },
+    {
+     "chunk_id": "3da43299b92a7f9ad13334a860cf3582",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.8844899235097275
+    }
+   ],
+   "top_score": 0.9955529462904441,
+   "recall@1": 0.5,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6843515475204855,
+   "precision@5": 0.6
+  },
+  {
+   "id": "litm-01",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "4c69397a5f0797db9821b021da910d53",
+     "source": "lost_in_the_middle.pdf",
+     "page": 2,
+     "score": 0.9419412295518041
+    },
+    {
+     "chunk_id": "5fece5f992050fe975da592ab806fd10",
+     "source": "lost_in_the_middle.pdf",
+     "page": 13,
+     "score": 0.8638262358794613
+    },
+    {
+     "chunk_id": "3c613ef47d4e8c41373990763335907d",
+     "source": "lost_in_the_middle.pdf",
+     "page": 2,
+     "score": 0.7343164691719084
+    },
+    {
+     "chunk_id": "6e161e47c729d37b3d46bb9b61ed78e3",
+     "source": "rag_original.pdf",
+     "page": 17,
+     "score": 0.43009549730270863
+    },
+    {
+     "chunk_id": "33eeee3f1b76230b8ea9a353ff8655fd",
+     "source": "lost_in_the_middle.pdf",
+     "page": 2,
+     "score": 0.2587966978883446
+    }
+   ],
+   "top_score": 0.9419412295518041,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.639945385422766,
+   "precision@5": 0.6
+  },
+  {
+   "id": "litm-02",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "559eca35fbb1399a6f3ffa1c8febc5f0",
+     "source": "lost_in_the_middle.pdf",
+     "page": 3,
+     "score": 0.9763870993505127
+    },
+    {
+     "chunk_id": "e8e62399bd757d86a9e719495b1a36ff",
+     "source": "lost_in_the_middle.pdf",
+     "page": 7,
+     "score": 0.9139137096643501
+    },
+    {
+     "chunk_id": "bd6039cdfd82c9364c25b87d71c1f22a",
+     "source": "lost_in_the_middle.pdf",
+     "page": 4,
+     "score": 0.8675933655667203
+    },
+    {
+     "chunk_id": "929f16d75ae323f3c4778c1fa3e38478",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.49794964430894617
+    },
+    {
+     "chunk_id": "b449448bb01dd261f2c527de964fbb14",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.47720957572990996
+    }
+   ],
+   "top_score": 0.9763870993505127,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "litm-03",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "4eb555358aef5b16ccdad7c05c04c4bc",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.9842621883484038
+    },
+    {
+     "chunk_id": "bfb882555100f578c411270f9b9d5386",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.956864202125982
+    },
+    {
+     "chunk_id": "d83f08dee445d4d197a556e3bb393665",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.9303044295789439
+    },
+    {
+     "chunk_id": "ffdbb042105b3002af27e95ad1b5ea1e",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.8882492175900424
+    },
+    {
+     "chunk_id": "b2841487c7390e325ec1818e876367bd",
+     "source": "lost_in_the_middle.pdf",
+     "page": 6,
+     "score": 0.6361896642869428
+    }
+   ],
+   "top_score": 0.9842621883484038,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5087403079104241,
+   "precision@5": 0.4
+  },
+  {
+   "id": "litm-04",
+   "type": "factual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "5e79d2ef53bb1820a5ab4145238cf352",
+     "source": "lost_in_the_middle.pdf",
+     "page": 6,
+     "score": 0.8296160397630181
+    },
+    {
+     "chunk_id": "e4d24c851b0ef80721d7b355d92b4041",
+     "source": "lost_in_the_middle.pdf",
+     "page": 6,
+     "score": 0.19980931367810975
+    },
+    {
+     "chunk_id": "e8e62399bd757d86a9e719495b1a36ff",
+     "source": "lost_in_the_middle.pdf",
+     "page": 7,
+     "score": 0.16909160787339172
+    },
+    {
+     "chunk_id": "34c0a5277c2d0e5ba85df75b5a285a0c",
+     "source": "lost_in_the_middle.pdf",
+     "page": 6,
+     "score": 0.01820841103792214
+    },
+    {
+     "chunk_id": "c2b83ac0c12d734e3e5dff7592ee3091",
+     "source": "lost_in_the_middle.pdf",
+     "page": 15,
+     "score": 0.002015580046829906
+    }
+   ],
+   "top_score": 0.8296160397630181,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6992148198508501,
+   "precision@5": 0.6
+  },
+  {
+   "id": "litm-05",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "ac7bd0efbfc417a854732bb196beaebf",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.8980406217395396
+    },
+    {
+     "chunk_id": "d83f08dee445d4d197a556e3bb393665",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.797766390144568
+    },
+    {
+     "chunk_id": "bfb882555100f578c411270f9b9d5386",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.5540480993241875
+    },
+    {
+     "chunk_id": "ffdbb042105b3002af27e95ad1b5ea1e",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.5042204245663419
+    },
+    {
+     "chunk_id": "c2cc1f7855cdc854bc30491386aea797",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.28747041319413497
+    }
+   ],
+   "top_score": 0.8980406217395396,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.6843515475204855,
+   "precision@5": 0.6
+  },
+  {
+   "id": "litm-06",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "aa25d7335f9b91663bb815d5c84d5cbb",
+     "source": "lost_in_the_middle.pdf",
+     "page": 7,
+     "score": 0.9639070919613466
+    },
+    {
+     "chunk_id": "e79fbd67ced6b38edf468dd1176df551",
+     "source": "lost_in_the_middle.pdf",
+     "page": 7,
+     "score": 0.9528934611497242
+    },
+    {
+     "chunk_id": "bfb882555100f578c411270f9b9d5386",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.922420177114426
+    },
+    {
+     "chunk_id": "2425c1429743a58a783d7c5529eff2e3",
+     "source": "lost_in_the_middle.pdf",
+     "page": 6,
+     "score": 0.8669409318814612
+    },
+    {
+     "chunk_id": "1b74ecb528cec4c1c57e1a5b17e68ae8",
+     "source": "lost_in_the_middle.pdf",
+     "page": 6,
+     "score": 0.663311893951613
+    }
+   ],
+   "top_score": 0.9639070919613466,
+   "recall@1": 0.5,
+   "recall@3": 0.5,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.830419897363192,
+   "precision@5": 0.8
+  },
+  {
+   "id": "litm-07",
+   "type": "conceptual",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "6de05e317988e52bdcf3a7c5e63dac2b",
+     "source": "lost_in_the_middle.pdf",
+     "page": 7,
+     "score": 0.772217857343952
+    },
+    {
+     "chunk_id": "929f16d75ae323f3c4778c1fa3e38478",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.4434385296317235
+    },
+    {
+     "chunk_id": "bfb882555100f578c411270f9b9d5386",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.4126306860966696
+    },
+    {
+     "chunk_id": "b449448bb01dd261f2c527de964fbb14",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.3683632991275467
+    },
+    {
+     "chunk_id": "c6d879a4a6f3ec0a819b135c840e5fb0",
+     "source": "lost_in_the_middle.pdf",
+     "page": 13,
+     "score": 0.31721297180757496
+    }
+   ],
+   "top_score": 0.772217857343952,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
+  },
+  {
+   "id": "litm-08",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "b449448bb01dd261f2c527de964fbb14",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.9899537033288959
+    },
+    {
+     "chunk_id": "929f16d75ae323f3c4778c1fa3e38478",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.9324715517294909
+    },
+    {
+     "chunk_id": "13d1483a8c0f23edd0522d00ba31d11a",
+     "source": "lost_in_the_middle.pdf",
+     "page": 7,
+     "score": 0.8955843838876114
+    },
+    {
+     "chunk_id": "fa84c6adcbcc3cfae3e12bbf76804fec",
+     "source": "lost_in_the_middle.pdf",
+     "page": 17,
+     "score": 0.8946380203726607
+    },
+    {
+     "chunk_id": "86ab05963e09ba11f300920b2e94ef40",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.8402746887329329
+    }
+   ],
+   "top_score": 0.9899537033288959,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.5531464700081437,
+   "precision@5": 0.4
+  },
+  {
+   "id": "litm-09",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "5cdf64d40205a99820c38475598e9023",
+     "source": "lost_in_the_middle.pdf",
+     "page": 4,
+     "score": 0.9948288333256928
+    },
+    {
+     "chunk_id": "df9a8a31894333a3e4b82e2cd3ab0f4e",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.9888598268931743
+    },
+    {
+     "chunk_id": "83010fb5970bd625ab26a267b9a7892d",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.9854517722811019
+    },
+    {
+     "chunk_id": "bd6039cdfd82c9364c25b87d71c1f22a",
+     "source": "lost_in_the_middle.pdf",
+     "page": 4,
+     "score": 0.9854305168854914
+    },
+    {
+     "chunk_id": "4eb555358aef5b16ccdad7c05c04c4bc",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 0.9808148427553477
+    }
+   ],
+   "top_score": 0.9948288333256928,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.48522855511632257,
+   "precision@5": 0.4
+  },
+  {
+   "id": "litm-10",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "ecbf6151f5af3a5d45f607d029756c26",
+     "source": "lost_in_the_middle.pdf",
+     "page": 14,
+     "score": 0.7109227579202397
+    },
+    {
+     "chunk_id": "9b1144cf798a98e2d3a13354e8b17335",
+     "source": "lost_in_the_middle.pdf",
+     "page": 0,
+     "score": 0.6405207443135248
+    },
+    {
+     "chunk_id": "b2ad9817579ba9335bec6878a0005e07",
+     "source": "lost_in_the_middle.pdf",
+     "page": 4,
+     "score": 0.5861494219449862
+    },
+    {
+     "chunk_id": "c5b8dafe3cac5bf54b9cd26cf0270880",
+     "source": "lost_in_the_middle.pdf",
+     "page": 14,
+     "score": 0.51161645360721
+    },
+    {
+     "chunk_id": "fa84c6adcbcc3cfae3e12bbf76804fec",
+     "source": "lost_in_the_middle.pdf",
+     "page": 17,
+     "score": 0.2977647920188543
+    }
+   ],
+   "top_score": 0.7109227579202397,
+   "recall@1": 0.0,
+   "recall@3": 0.5,
+   "recall@5": 0.5,
+   "mrr": 0.3333333333333333,
+   "ndcg@5": 0.16958010263680806,
+   "precision@5": 0.2
+  },
+  {
+   "id": "cross-01",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "3f46db9b5c503670252caffafb9c7645",
+     "source": "corrective_rag.pdf",
+     "page": 6,
+     "score": 0.9546579885176114
+    },
+    {
+     "chunk_id": "415ca04a1507777231c5a25727f5ab29",
+     "source": "self_rag.pdf",
+     "page": 2,
+     "score": 0.8350704711727222
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.7993471571532165
+    },
+    {
+     "chunk_id": "1a21c81bbe4671706b014f58026196db",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.7572867897094824
+    },
+    {
+     "chunk_id": "97eeadc26af8518e0175f2619dfeb62e",
+     "source": "self_rag.pdf",
+     "page": 0,
+     "score": 0.663778367806988
+    }
+   ],
+   "top_score": 0.9546579885176114,
+   "recall@1": 0.0,
+   "recall@3": 0.0,
+   "recall@5": 0.0,
+   "mrr": 0.0,
+   "ndcg@5": 0.0,
+   "precision@5": 0.0
+  },
+  {
+   "id": "cross-02",
+   "type": "comparison",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "ee365b5548536289c222ba66dae2177a",
+     "source": "corrective_rag.pdf",
+     "page": 15,
+     "score": 0.9826203701851678
+    },
+    {
+     "chunk_id": "97eeadc26af8518e0175f2619dfeb62e",
+     "source": "self_rag.pdf",
+     "page": 0,
+     "score": 0.9765546477500641
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9527351507613749
+    },
+    {
+     "chunk_id": "8bf8e392c694a9f72b0768f050182a44",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9358629367952103
+    },
+    {
+     "chunk_id": "1172bd3cc43555090b9b905040ab8fa3",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.8971741339264532
+    }
+   ],
+   "top_score": 0.9826203701851678,
+   "recall@1": 0.0,
+   "recall@3": 0.0,
+   "recall@5": 0.5,
+   "mrr": 0.2,
+   "ndcg@5": 0.13120507751234178,
+   "precision@5": 0.2
+  },
+  {
+   "id": "cross-03",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "3671ad6be78df4eed8cff3b0228664cc",
+     "source": "corrective_rag.pdf",
+     "page": 2,
+     "score": 0.9303864237538048
+    },
+    {
+     "chunk_id": "6e6cecf380bb4af448aaee5070703b19",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.9024364117996563
+    },
+    {
+     "chunk_id": "1a21c81bbe4671706b014f58026196db",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.8475968585705485
+    },
+    {
+     "chunk_id": "61f4ded47d0ce518e33dc6a9247087c5",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.7792850571780283
+    },
+    {
+     "chunk_id": "c18b63917ad305eca002144cb725d64d",
+     "source": "rag_survey.pdf",
+     "page": 9,
+     "score": 0.5752211172527066
+    }
+   ],
+   "top_score": 0.9303864237538048,
+   "recall@1": 0.0,
+   "recall@3": 0.0,
+   "recall@5": 0.5,
+   "mrr": 0.2,
+   "ndcg@5": 0.13120507751234178,
+   "precision@5": 0.2
+  },
+  {
+   "id": "cross-04",
+   "type": "multi-hop",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "57b57c583523e0661e0e1391e41138a7",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.9326535644845463
+    },
+    {
+     "chunk_id": "a0877b1d8503b05fb56401ceb4067f30",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.8936553026061533
+    },
+    {
+     "chunk_id": "e7123050fd15aef46f0ce4ab9bf20258",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.8909982815719738
+    },
+    {
+     "chunk_id": "01fd73e1cbcaaf53a436162334e938a9",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.8866062570977029
+    },
+    {
+     "chunk_id": "1aec5c5be0a22378eb170546bfd1ff22",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.8816763771481465
+    }
+   ],
+   "top_score": 0.9326535644845463,
+   "recall@1": 0.0,
+   "recall@3": 0.5,
+   "recall@5": 0.5,
+   "mrr": 0.5,
+   "ndcg@5": 0.21398626473452756,
+   "precision@5": 0.2
+  },
+  {
+   "id": "unans-01",
+   "type": "conceptual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "eba0598c3c282a0b2465d5adb7f35eda",
+     "source": "rag_survey.pdf",
+     "page": 6,
+     "score": 0.09892658497421732
+    },
+    {
+     "chunk_id": "6cc081acc69eb3e6a589367e38887c97",
+     "source": "rag_survey.pdf",
+     "page": 7,
+     "score": 0.010495556789711829
+    },
+    {
+     "chunk_id": "17cf19be6eedab24e53dd39a4d38196d",
+     "source": "rag_original.pdf",
+     "page": 17,
+     "score": 0.0008944080936641194
+    },
+    {
+     "chunk_id": "324b2a2fcc95cf4cc70156494e58a00e",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.0006108618347411332
+    },
+    {
+     "chunk_id": "5fe93ae0c58dece29b844cd501800795",
+     "source": "self_rag.pdf",
+     "page": 2,
+     "score": 0.0005301688205776974
+    }
+   ],
+   "top_score": 0.09892658497421732
+  },
+  {
+   "id": "unans-02",
+   "type": "conceptual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "defcf20178460316bfb5eb8bc3e9d086",
+     "source": "rag_original.pdf",
+     "page": 3,
+     "score": 0.01876212421667439
+    },
+    {
+     "chunk_id": "dc626ace5f2c1855b683a50d039cbae4",
+     "source": "corrective_rag.pdf",
+     "page": 1,
+     "score": 0.005971209509935292
+    },
+    {
+     "chunk_id": "33eeee3f1b76230b8ea9a353ff8655fd",
+     "source": "lost_in_the_middle.pdf",
+     "page": 2,
+     "score": 0.004106741503805668
+    },
+    {
+     "chunk_id": "2301b5fbd3f2dcd02f750b1219379381",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.0025335961152236856
+    },
+    {
+     "chunk_id": "69dd0ed9269739313b6dda5ced099624",
+     "source": "rag_survey.pdf",
+     "page": 15,
+     "score": 0.001547163314618774
+    }
+   ],
+   "top_score": 0.01876212421667439
+  },
+  {
+   "id": "unans-03",
+   "type": "conceptual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "c53abf2c93b039dd9cc87f8ddb22923c",
+     "source": "rag_survey.pdf",
+     "page": 9,
+     "score": 0.6781782395115251
+    },
+    {
+     "chunk_id": "18514785a4621be9481945ad1dc8a496",
+     "source": "rag_survey.pdf",
+     "page": 9,
+     "score": 0.2904692406810234
+    },
+    {
+     "chunk_id": "f395eb91434fecafbe596fc042757ebb",
+     "source": "rag_survey.pdf",
+     "page": 14,
+     "score": 0.25519540165293186
+    },
+    {
+     "chunk_id": "8531e71fffaf9e0a094fbd043c51546a",
+     "source": "rag_survey.pdf",
+     "page": 0,
+     "score": 0.04500655397184837
+    },
+    {
+     "chunk_id": "4f7fea399c26186b0f88a424fd71b476",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.025276055274673328
+    }
+   ],
+   "top_score": 0.6781782395115251
+  },
+  {
+   "id": "unans-04",
+   "type": "conceptual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "2301b5fbd3f2dcd02f750b1219379381",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.06708275169865262
+    },
+    {
+     "chunk_id": "f0822e03aca2287d79af4b98f43359aa",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.03808474210203534
+    },
+    {
+     "chunk_id": "2acebfa05d34831dd51790dac02758e7",
+     "source": "self_rag.pdf",
+     "page": 28,
+     "score": 0.008370604052662501
+    },
+    {
+     "chunk_id": "674422c504c7dfa0ed2bd52dcad271b2",
+     "source": "rag_survey.pdf",
+     "page": 4,
+     "score": 0.007243190202059144
+    },
+    {
+     "chunk_id": "4b30a36db6d11a46f1e27db1828081ae",
+     "source": "rag_survey.pdf",
+     "page": 15,
+     "score": 0.007171895925638277
+    }
+   ],
+   "top_score": 0.06708275169865262
+  },
+  {
+   "id": "unans-05",
+   "type": "factual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "16b91fee8f4201e499a8060d2e6c3d24",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.9916586738713407
+    },
+    {
+     "chunk_id": "12268d916fe67e63e35a86be8d406386",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.8603612144954733
+    },
+    {
+     "chunk_id": "e7123050fd15aef46f0ce4ab9bf20258",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.7610130629724556
+    },
+    {
+     "chunk_id": "ec045e5a13c5a725d19f13d4372aff13",
+     "source": "corrective_rag.pdf",
+     "page": 6,
+     "score": 0.43590320544901767
+    },
+    {
+     "chunk_id": "fd39ec097a4281a3ec635bd502247023",
+     "source": "corrective_rag.pdf",
+     "page": 9,
+     "score": 0.3987688240279418
+    }
+   ],
+   "top_score": 0.9916586738713407
+  },
+  {
+   "id": "unans-06",
+   "type": "factual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "2c27e7d9f400ea750e00716b825fa94b",
+     "source": "rag_survey.pdf",
+     "page": 7,
+     "score": 0.5080468523521466
+    },
+    {
+     "chunk_id": "2301b5fbd3f2dcd02f750b1219379381",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.12160152425646364
+    },
+    {
+     "chunk_id": "0d2a7553b86d9df61253555aa380989c",
+     "source": "rag_survey.pdf",
+     "page": 7,
+     "score": 0.08806943258311013
+    },
+    {
+     "chunk_id": "4fc2e2e4f55d2c5ef1f066af35666d34",
+     "source": "rag_survey.pdf",
+     "page": 13,
+     "score": 0.059835375060530806
+    },
+    {
+     "chunk_id": "e661207855ebe94078661ce367a62f22",
+     "source": "rag_survey.pdf",
+     "page": 3,
+     "score": 0.02820664514460868
+    }
+   ],
+   "top_score": 0.5080468523521466
+  },
+  {
+   "id": "unans-07",
+   "type": "conceptual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "2301b5fbd3f2dcd02f750b1219379381",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.6517545896872211
+    },
+    {
+     "chunk_id": "0d2a7553b86d9df61253555aa380989c",
+     "source": "rag_survey.pdf",
+     "page": 7,
+     "score": 0.4523117594426915
+    },
+    {
+     "chunk_id": "2c27e7d9f400ea750e00716b825fa94b",
+     "source": "rag_survey.pdf",
+     "page": 7,
+     "score": 0.3843918303340979
+    },
+    {
+     "chunk_id": "6e5be6d9ef7b11caf7aaea6313236085",
+     "source": "lost_in_the_middle.pdf",
+     "page": 9,
+     "score": 0.24415217003700715
+    },
+    {
+     "chunk_id": "3ddb934288499e0ee95447e52145b1ec",
+     "source": "rag_survey.pdf",
+     "page": 2,
+     "score": 0.11819377512138844
+    }
+   ],
+   "top_score": 0.6517545896872211
+  },
+  {
+   "id": "unans-08",
+   "type": "factual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "9c9c302bab53f6c56ebc4a62d0b01fff",
+     "source": "rag_original.pdf",
+     "page": 6,
+     "score": 0.0036047520626803636
+    },
+    {
+     "chunk_id": "16c83bd0aa69b85bcdae4134e75cc00c",
+     "source": "rag_survey.pdf",
+     "page": 8,
+     "score": 0.0012942583202063423
+    },
+    {
+     "chunk_id": "f5f84428e93c156b389404f2315d6c43",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.0001129189873199531
+    },
+    {
+     "chunk_id": "cf6f17b47689e1751837827193e213d9",
+     "source": "lost_in_the_middle.pdf",
+     "page": 5,
+     "score": 8.414025999041048e-05
+    },
+    {
+     "chunk_id": "211276355013e9fff83e05c841a52067",
+     "source": "rag_survey.pdf",
+     "page": 16,
+     "score": 6.100507040200454e-05
+    }
+   ],
+   "top_score": 0.0036047520626803636
+  },
+  {
+   "id": "unans-09",
+   "type": "conceptual",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "83010fb5970bd625ab26a267b9a7892d",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.5589922336373003
+    },
+    {
+     "chunk_id": "5cdf64d40205a99820c38475598e9023",
+     "source": "lost_in_the_middle.pdf",
+     "page": 4,
+     "score": 0.24108936497286337
+    },
+    {
+     "chunk_id": "89c43d19d2a6a215a8faad3ecfa5eb78",
+     "source": "lost_in_the_middle.pdf",
+     "page": 9,
+     "score": 0.05489405629443789
+    },
+    {
+     "chunk_id": "cada26fa66cd23f68e0a957e7874f05c",
+     "source": "lost_in_the_middle.pdf",
+     "page": 0,
+     "score": 0.035902896638973225
+    },
+    {
+     "chunk_id": "260902a12e0dbd575d5d15cc096bc59a",
+     "source": "lost_in_the_middle.pdf",
+     "page": 3,
+     "score": 0.019817917589486343
+    }
+   ],
+   "top_score": 0.5589922336373003
+  },
+  {
+   "id": "unans-10",
+   "type": "comparison",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "9196c62fff4d17377c5b3ecc729fba8d",
+     "source": "lost_in_the_middle.pdf",
+     "page": 14,
+     "score": 0.9494360749025502
+    },
+    {
+     "chunk_id": "ecbf6151f5af3a5d45f607d029756c26",
+     "source": "lost_in_the_middle.pdf",
+     "page": 14,
+     "score": 0.8981355233142869
+    },
+    {
+     "chunk_id": "bfb882555100f578c411270f9b9d5386",
+     "source": "lost_in_the_middle.pdf",
+     "page": 1,
+     "score": 0.39528589131408287
+    },
+    {
+     "chunk_id": "b2ad9817579ba9335bec6878a0005e07",
+     "source": "lost_in_the_middle.pdf",
+     "page": 4,
+     "score": 0.3657772066298072
+    },
+    {
+     "chunk_id": "b449448bb01dd261f2c527de964fbb14",
+     "source": "lost_in_the_middle.pdf",
+     "page": 8,
+     "score": 0.34872755886224255
+    }
+   ],
+   "top_score": 0.9494360749025502
+  },
+  {
+   "id": "adv-01",
+   "type": "adversarial",
+   "answerable": false,
+   "retrieved": [
+    {
+     "chunk_id": "ecffb799a27c7562b4eaa6466a84d0f7",
+     "source": "self_rag.pdf",
+     "page": 28,
+     "score": 9.742966907747769e-05
+    },
+    {
+     "chunk_id": "18811271818c91e237ccd949424f6e28",
+     "source": "self_rag.pdf",
+     "page": 28,
+     "score": 8.635368735830918e-05
+    },
+    {
+     "chunk_id": "0a37a05c4ec8606aa2df58b3837c1192",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 5.742679236319246e-05
+    },
+    {
+     "chunk_id": "d8064228588a4b72e9167fe6122bff7a",
+     "source": "self_rag.pdf",
+     "page": 15,
+     "score": 5.329636559953081e-05
+    },
+    {
+     "chunk_id": "277f600a07aba264ba7702fddf51ac04",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 4.2736669440803897e-05
+    }
+   ],
+   "top_score": 9.742966907747769e-05
+  },
+  {
+   "id": "adv-02",
+   "type": "adversarial",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "b9761a0a416b5851ece654e5da783701",
+     "source": "rag_survey.pdf",
+     "page": 11,
+     "score": 0.10194097663926348
+    },
+    {
+     "chunk_id": "97eeadc26af8518e0175f2619dfeb62e",
+     "source": "self_rag.pdf",
+     "page": 0,
+     "score": 0.0999772106906632
+    },
+    {
+     "chunk_id": "53491c5c73fbe5caf377b36ce4e80ccf",
+     "source": "self_rag.pdf",
+     "page": 9,
+     "score": 0.03435730505878532
+    },
+    {
+     "chunk_id": "4f7fea399c26186b0f88a424fd71b476",
+     "source": "corrective_rag.pdf",
+     "page": 7,
+     "score": 0.019911496176202963
+    },
+    {
+     "chunk_id": "363c7aed106bc920fbade0c2e218a665",
+     "source": "self_rag.pdf",
+     "page": 4,
+     "score": 0.018913616666583973
+    }
+   ],
+   "top_score": 0.10194097663926348,
+   "recall@1": 0.0,
+   "recall@3": 0.0,
+   "recall@5": 1.0,
+   "mrr": 0.2,
+   "ndcg@5": 0.13120507751234178,
+   "precision@5": 0.2
+  },
+  {
+   "id": "adv-03",
+   "type": "adversarial",
+   "answerable": true,
+   "retrieved": [
+    {
+     "chunk_id": "1172bd3cc43555090b9b905040ab8fa3",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.34129308407894854
+    },
+    {
+     "chunk_id": "3ed3ea3e92419c29834c8c18b578cf39",
+     "source": "corrective_rag.pdf",
+     "page": 0,
+     "score": 0.028849844445216516
+    },
+    {
+     "chunk_id": "ee365b5548536289c222ba66dae2177a",
+     "source": "corrective_rag.pdf",
+     "page": 15,
+     "score": 0.019619729737234637
+    },
+    {
+     "chunk_id": "f1ef278c0fa6cc8913003a58f8984483",
+     "source": "corrective_rag.pdf",
+     "page": 9,
+     "score": 0.012213734637232443
+    },
+    {
+     "chunk_id": "57b57c583523e0661e0e1391e41138a7",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.007532572298106921
+    }
+   ],
+   "top_score": 0.34129308407894854,
+   "recall@1": 1.0,
+   "recall@3": 1.0,
+   "recall@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@5": 0.3903800499921017,
+   "precision@5": 0.2
+  }
+ ]
+}

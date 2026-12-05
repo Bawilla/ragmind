@@ -91,7 +91,9 @@ def judge_rows(
     todo = [
         it
         for it in items
-        if it["answerable"] and it["type"] != "adversarial" and "answer" in rows.get(it["id"], {})
+        if it["answerable"]
+        and it["type"] not in {"adversarial", "paraphrase"}
+        and "answer" in rows.get(it["id"], {})
     ]
     for n, it in enumerate(todo, 1):
         row = rows[it["id"]]

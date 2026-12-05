@@ -44,3 +44,34 @@ def test_paired_bootstrap_detects_consistent_improvement():
     assert d == pytest.approx(0.1) and lo > 0
     with pytest.raises(ValueError):
         paired_bootstrap_diff([1.0], [1.0, 2.0])
+
+
+def test_refusal_sweep_ignores_adversarial_items():
+    from evals.sweep_refusal import sweep
+
+    rows = [
+        {"type": "factual", "answerable": True, "top_score": 0.9},
+        {"type": "unanswerable", "answerable": False, "top_score": 0.1},
+        # an injection prompt with a low score must not count as a refused answerable question
+        {"type": "adversarial", "answerable": True, "top_score": 0.05},
+        {"type": "adversarial", "answerable": False, "top_score": 0.01},
+        # a paraphrase-probe item is reported on its own, not in the sweep
+        {"type": "paraphrase", "answerable": True, "top_score": 0.02},
+    ]
+    (point,) = sweep(rows, [0.5])
+    assert point["false_refusal"] == 0.0 and point["refusal_recall"] == 1.0
+    assert point["n_refused"] == 1
+
+
+def test_report_paired_rows_skip_adversarial_items():
+    from evals.report import per_question
+
+    run = {
+        "rows": [
+            {"id": "q1", "type": "factual", "answerable": True, "mrr": 1.0},
+            {"id": "q2", "type": "unanswerable", "answerable": False, "mrr": 0.0},
+            {"id": "adv-1", "type": "adversarial", "answerable": True, "mrr": 0.0},
+            {"id": "para-1", "type": "paraphrase", "answerable": True, "mrr": 0.0},
+        ]
+    }
+    assert per_question(run, "mrr") == {"q1": 1.0}

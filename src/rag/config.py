@@ -48,8 +48,8 @@ class Settings(BaseSettings):
     web_fallback: bool = True
     # Refuse without generating when the best retrieval score is below this (0 = off).
     # The scale depends on the retriever (reranker: sigmoid of the cross-encoder logit).
-    # 0.67 was chosen by evals/sweep_refusal.py on the shipped config (evals/REFUSAL.md).
-    refusal_threshold: float = 0.67
+    # 0.70 was chosen by evals/sweep_refusal.py on the shipped config (evals/REFUSAL.md).
+    refusal_threshold: float = 0.70
     web_max_results: int = 3
 
     # ── Chunking / indexing ──────────────────────────────────────────────────
