@@ -18,7 +18,7 @@ import tempfile
 import time
 from pathlib import Path
 
-QUESTION = "How does CRAG decide when to fall back to web search?"
+QUESTION = "What problem does Corrective RAG solve?"
 MAX_BYTES = 5 * 1024 * 1024
 
 

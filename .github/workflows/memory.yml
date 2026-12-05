@@ -1,0 +1,98 @@
+name: Memory (amd64, Render limits)
+
+# Builds the image Render deploys and runs it with Render free's limits
+# (--memory=512m, --cpus=0.1) on an x86 runner, then sends questions through the
+# retrieval + rerank path and reads the container's cgroup memory peak.
+# Fails if the container is OOM-killed or peaks above MEMORY_BUDGET_MIB.
+#
+# With a GROQ_API_KEY repo secret the questions run end to end. Without one the
+# server gets a placeholder key: retrieval and reranking (where the memory goes)
+# still run, the in-corpus questions then fail at the first LLM call, and the
+# out-of-corpus question is refused before any LLM call.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - requirements.txt
+      - papers.txt
+      - src/**
+      - .github/workflows/memory.yml
+  workflow_dispatch:
+
+env:
+  MEMORY_BUDGET_MIB: "450"
+
+jobs:
+  memory:
+    name: Memory under 512 MB
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t agentmind .
+
+      - name: Run with Render free limits
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          key="${GROQ_API_KEY:-placeholder-no-llm-calls}"
+          docker run -d --name app -p 10000:10000 \
+            --memory=512m --memory-swap=512m --cpus=0.1 \
+            -e GROQ_API_KEY="$key" agentmind
+          for i in $(seq 1 120); do
+            curl -sf localhost:10000/health >/dev/null && break
+            docker inspect -f '{{.State.Running}}' app | grep -q true || { docker logs app; exit 1; }
+            sleep 5
+          done
+          curl -sf localhost:10000/health
+          echo "idle_bytes=$(docker exec app cat /sys/fs/cgroup/memory.current)" >> "$GITHUB_ENV"
+
+      - name: Send questions
+        run: |
+          ask() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 600 -X POST localhost:10000/ask \
+              -H 'content-type: application/json' \
+              -d "{\"question\": \"$1\"}")
+            echo "$code  $1"
+          }
+          ask "What is Self-RAG and what are reflection tokens?"
+          ask "How does Corrective RAG decide when to use web search?"
+          ask "What retriever does the original RAG paper use?"
+          ask "What datasets is Self-RAG evaluated on, such as PopQA?"
+          ask "What is the capital of Australia?"
+
+      - name: Check memory
+        if: always()
+        env:
+          HAS_KEY: ${{ secrets.GROQ_API_KEY != '' }}
+        run: |
+          running=$(docker inspect -f '{{.State.Running}}' app)
+          oomkilled=$(docker inspect -f '{{.State.OOMKilled}}' app)
+          if [ "$running" = "true" ]; then
+            peak=$(docker exec app cat /sys/fs/cgroup/memory.peak)
+            events=$(docker exec app sh -c 'grep -E "^(oom|oom_kill) " /sys/fs/cgroup/memory.events' | tr '\n' ' ')
+            rss=$(docker exec app sh -c 'for p in /proc/[0-9]*; do grep -q uvicorn $p/cmdline 2>/dev/null && grep VmHWM $p/status; done' | head -1 | awk '{print $2}')
+          fi
+          mib() { [ -n "$1" ] && echo $(( $1 / 1048576 )) || echo "n/a"; }
+          {
+            echo "### Memory, amd64, --memory=512m --cpus=0.1"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Idle after startup | $(mib "${idle_bytes:-}") MiB |"
+            echo "| Container peak (cgroup) | $(mib "${peak:-}") MiB |"
+            echo "| Server peak RSS (VmHWM) | $([ -n "${rss:-}" ] && echo $(( rss / 1024 )) || echo n/a) MiB |"
+            echo "| OOM killed | ${oomkilled} |"
+            echo "| memory.events | ${events:-n/a} |"
+            echo "| Budget | ${MEMORY_BUDGET_MIB} MiB |"
+            echo "| LLM calls | $([ "$HAS_KEY" = "true" ] && echo real || echo 'none (no GROQ_API_KEY secret)') |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          docker logs app 2>&1 | grep -iE "killed|memoryerror|traceback" | head -5 || true
+          if [ "$oomkilled" = "true" ] || [ "$running" != "true" ]; then
+            echo "::error::container was OOM-killed or exited"; exit 1
+          fi
+          if [ $(( peak / 1048576 )) -gt "$MEMORY_BUDGET_MIB" ]; then
+            echo "::error::peak $(( peak / 1048576 )) MiB is over the ${MEMORY_BUDGET_MIB} MiB budget"; exit 1
+          fi

@@ -12,8 +12,9 @@ AgentMind answers questions about five retrieval-augmented-generation papers: th
 
 > **Free tier caveats.** The instance sleeps after 15 minutes without traffic, so the first request after that takes about a minute while it wakes. Groq's free tier is rate-limited, so a busy minute slows answers down.
 
-<!-- Demo GIF: run `python scripts/record_demo.py --url http://localhost:10000 --out docs/demo.gif`
-     against a local container (see Quickstart), then add ![demo](docs/demo.gif) here. -->
+![AgentMind answering "What problem does Corrective RAG solve?" with inline citations and the pipeline trace](docs/demo.gif)
+
+*Recorded with `scripts/record_demo.py` against a local container (512 MB, no CPU cap), played back in real time. Capped at 0.1 CPU like Render free, answers took a median of 27 s (arm64 build), most of it retrieval and reranking: see [the latency run](evals/results/2026-12-05_latency_arm64.md).*
 
 ## Architecture
 
@@ -140,6 +141,8 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 - **Small, unverified eval set.** The CIs are wide, and most generation metrics are still pending.
 - **LLM-judge bias.** Ragas scores come from an LLM judge, which favours fluent answers and has its own variance.
 - **Free tier.** About a minute of cold start after idling, and Groq rate limits: 8K tokens per minute and 200K per day for each model.
+- **Slow on 0.1 CPU.** A warm answer takes about 27 s (median of 9, arm64 build at `--cpus=0.1`). About 23 s of that is retrieval, half of it the reranker; at 1 CPU retrieval takes under 0.5 s. See [evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md).
+- **The refusal gate misses some phrasings.** "How does CRAG decide when to fall back to web search?" is answered by the CRAG paper, but its best reranker score is 0.57, so it's refused (0.63 with "Corrective RAG" spelled out). It was refused under the old 0.67 threshold too. The golden set's 2/54 false-refusal rate doesn't capture this, so treat that rate as optimistic.
 - **English only.** Both embedding models are English-only.
 - **Web fallback.** Answers that use the web depend on what DuckDuckGo returns at the time.
 
