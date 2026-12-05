@@ -1,6 +1,7 @@
 # Virtual environment
 venv/
 .venv*/
+*.egg-info/
 
 # Vector stores
 chroma_db*/

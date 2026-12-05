@@ -72,12 +72,13 @@ Every mean comes with a 95% bootstrap CI (2,000 resamples over questions). Compa
 | Answerable | 54: 10 per paper, plus 4 that need two papers |
 | Unanswerable | 10: nearby topics the papers don't cover, such as GraphRAG, ColPali and late chunking |
 | Adversarial | 3: prompt-injection attempts |
+| Phrasing probe | 6, not yet verified: casual and acronym phrasings of answerable questions, for the refusal gate |
 | By type | 23 factual, 21 conceptual, 13 comparison, 7 multi-hop |
 
 - Items were drafted by an LLM from the papers' text, then **hand-checked by the project owner** against the cited pages (December 2026). The review fixed 3 items: two gained a second gold page, and one question was reworded to remove an ambiguity.
 - Each answerable item quotes its supporting passage. A script checked every quote as an exact substring of the cited page.
 - Unanswerable topics were checked against the full text of all five papers.
-- All 67 items are `"verified": true`. The set is still small, so the confidence intervals below are wide.
+- The 67 items above the probe are `"verified": true`; the 6 probe items are not yet, so no metric below counts them. The set is still small, so the confidence intervals below are wide.
 
 ### Results (hand-verified golden set, 54 answerable questions)
 
@@ -142,7 +143,7 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 - **LLM-judge bias.** Ragas scores come from an LLM judge, which favours fluent answers and has its own variance.
 - **Free tier.** About a minute of cold start after idling, and Groq rate limits: 8K tokens per minute and 200K per day for each model.
 - **Slow on 0.1 CPU.** A warm answer takes about 27 s (median of 9, arm64 build at `--cpus=0.1`). About 23 s of that is retrieval, half of it the reranker; at 1 CPU retrieval takes under 0.5 s. See [evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md).
-- **The refusal gate misses some phrasings.** "How does CRAG decide when to fall back to web search?" is answered by the CRAG paper, but its best reranker score is 0.57, so it's refused (0.63 with "Corrective RAG" spelled out). It was refused under the old 0.67 threshold too. The golden set's 2/54 false-refusal rate doesn't capture this, so treat that rate as optimistic.
+- **The refusal gate misses casual phrasings.** The golden set's questions are carefully worded, and only 2 of 54 are wrongly refused. Six informally phrased questions the papers do answer, such as "How does CRAG decide when to fall back to web search?" (best score 0.57), fared much worse: 4 of 6 were refused. They are a small, not yet verified probe ([evals/results/2026-12-05_refusal_paraphrase_probe.md](evals/results/2026-12-05_refusal_paraphrase_probe.md)), but they show the 2/54 rate is optimistic for real use.
 - **English only.** Both embedding models are English-only.
 - **Web fallback.** Answers that use the web depend on what DuckDuckGo returns at the time.
 
@@ -161,7 +162,7 @@ Without `make` (e.g. on plain Windows): `docker build -t agentmind .` then `dock
 Local development without Docker:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python3.11 -m venv .venv && source .venv/bin/activate   # Python 3.11, as in CI and the image; Windows: py -3.11 -m venv .venv, then .venv\Scripts\activate
 make dev-install          # runtime deps + ruff/mypy/pytest + pre-commit hooks
 python scripts/download_papers.py
 make run                  # uvicorn api:app --reload on :10000 (builds the index on first start)
