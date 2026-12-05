@@ -38,8 +38,10 @@ class Settings(BaseSettings):
     # ── Retrieval ────────────────────────────────────────────────────────────
     top_k: int = 5
     max_rewrites: int = 2
-    use_bm25: bool = False
-    use_reranker: bool = False
+    # Defaults chosen by the retrieval ablation (evals/RESULTS.md): BM25 + dense fused
+    # with RRF, then an ONNX cross-encoder reranks the fused candidates.
+    use_bm25: bool = True
+    use_reranker: bool = True
     candidate_k: int = 20  # candidates per retriever before fusion / reranking
     rrf_k: int = 60
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"

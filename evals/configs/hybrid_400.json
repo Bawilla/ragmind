@@ -1,0 +1,9 @@
+{
+  "description": "Chunks 400/50 + hybrid: BM25 + dense (20 candidates each) fused with RRF k=60",
+  "settings": {
+    "chunk_size": 400,
+    "chunk_overlap": 50,
+    "use_bm25": true,
+    "use_reranker": false
+  }
+}

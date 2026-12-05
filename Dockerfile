@@ -39,8 +39,11 @@ COPY --chown=user static/ ./static/
 
 # Download papers, fetch the ONNX embedding model (~/.cache/chroma) and build
 # the vector index (+ chunks.jsonl and index_manifest.json) into the image
+# (model downloads are retried: a slow mirror shouldn't fail the whole build)
 RUN python scripts/download_papers.py && \
-    python -m rag.indexing.index && \
+    (python -m rag.indexing.index || (sleep 20 && python -m rag.indexing.index) \
+        || (sleep 60 && python -m rag.indexing.index)) && \
+    (python -m rag.retrieval.rerank || (sleep 20 && python -m rag.retrieval.rerank)) && \
     rm -f /home/user/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx.tar.gz
 
 # Render sets PORT at runtime (default 10000)

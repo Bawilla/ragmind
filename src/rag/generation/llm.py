@@ -59,6 +59,21 @@ def _is_rate_limit(exc: BaseException) -> bool:
     return getattr(exc, "status_code", None) == 429
 
 
+def _is_transient(exc: BaseException) -> bool:
+    """Network drops, timeouts and 5xx: worth retrying."""
+    try:
+        import groq
+
+        if isinstance(
+            exc, (groq.APIConnectionError, groq.APITimeoutError, groq.InternalServerError)
+        ):
+            return True
+    except ImportError:  # pragma: no cover
+        pass
+    status = getattr(exc, "status_code", None)
+    return isinstance(status, int) and status >= 500
+
+
 def _usage(msg: Any) -> tuple[int, int]:
     um = getattr(msg, "usage_metadata", None) or {}
     return int(um.get("input_tokens", 0) or 0), int(um.get("output_tokens", 0) or 0)
@@ -143,10 +158,12 @@ class LLMClient:
             except Exception as exc:
                 if _is_rate_limit(exc) and _is_daily_limit(exc):
                     raise DailyLimitError(str(exc)) from exc
-                if not _is_rate_limit(exc) or attempt == self.max_retries - 1:
+                retryable = _is_rate_limit(exc) or _is_transient(exc)
+                if not retryable or attempt == self.max_retries - 1:
                     raise
                 wait = self.backoff_base_s * (2**attempt)
-                print(f"  [RateLimit] Groq rate limit — waiting {wait:.0f}s …")
+                kind = "rate limit" if _is_rate_limit(exc) else "transient error"
+                print(f"  [LLM] Groq {kind} — waiting {wait:.0f}s …")
                 time.sleep(wait)
         text = str(msg.content).strip()
         tin, tout = _usage(msg)
@@ -168,7 +185,7 @@ class LLMClient:
                 if chunk.content:
                     yield str(chunk.content)
         except Exception as exc:
-            if not _is_rate_limit(exc):
+            if not (_is_rate_limit(exc) or _is_transient(exc)):
                 raise
             if _is_daily_limit(exc):
                 raise DailyLimitError(str(exc)) from exc

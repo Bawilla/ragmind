@@ -148,6 +148,25 @@ agentmind/
   .env.example      # Copy to .env and fill in GROQ_API_KEY (.env is gitignored)
 ```
 
+## Design decisions: retrieval
+
+Measured with `evals/run_eval.py` on the golden set (54 answerable questions; **draft set, not yet hand-verified**). Full tables are in [`evals/RESULTS.md`](evals/RESULTS.md); every number below comes from a file in `evals/results/`.
+
+**Shipped default: BM25 + dense retrieval fused with reciprocal rank fusion (k = 60, 20 candidates each), reranked by an ONNX cross-encoder, recursive chunks of 800/100.**
+
+| Config | recall@5 | MRR |
+|---|---|---|
+| dense only, chunks 800/100 (original) | 0.648 [0.528, 0.769] | 0.565 [0.444, 0.681] |
+| dense only, chunks 400/50 (best dense chunking) | 0.704 [0.583, 0.824] | 0.581 [0.466, 0.694] |
+| + BM25 hybrid (RRF) | 0.889 [0.806, 0.954] | 0.694 [0.594, 0.788] |
+| + cross-encoder rerank | 0.889 [0.806, 0.963] | 0.843 [0.758, 0.926] |
+| **same with 800/100 chunks (shipped)** | **0.917 [0.843, 0.981]** | **0.900 [0.824, 0.968]** |
+
+- **Shipped vs original**, paired bootstrap over the same questions: recall@5 **+0.269 [+0.148, +0.389]**, MRR **+0.335 [+0.227, +0.450]**, recall@1 +0.370 [+0.250, +0.500].
+- **Chunking.** With dense retrieval alone, 400-character chunks beat 800 (recall@5 +0.056, CI [−0.056, +0.167]: not significant) and 1200 was worst. With BM25 + reranking, 800 edged out 400 (recall@5 +0.028, MRR +0.056; both CIs include 0). It also hands the LLM twice as much text per chunk, so 800/100 stayed. The section-aware splitter tied: recall@5 0.935 vs 0.917, MRR 0.870 vs 0.900, both differences inside the noise. I kept the simpler recursive splitter. Faithfulness per chunking config is not measured yet: one generation + judge run of the golden set uses most of a day of Groq's free-tier quota (see [`evals/README.md`](evals/README.md)).
+- **BM25 matters most here.** The papers are full of exact terms (dataset names, "PopQA", "ISSUP", "Contriever"). Adding BM25 was the single biggest gain: recall@5 +0.185 [+0.093, +0.287].
+- **The reranker fixes the ordering.** It didn't change recall@5, but MRR rose +0.149 [+0.064, +0.233]. It is `Xenova/ms-marco-MiniLM-L-6-v2` (int8 ONNX, 23 MB) run with `onnxruntime` + `tokenizers`, which were already dependencies, and the model is baked into the image.
+
 ## Experiments (early prototype)
 
 > These scores come from the Self-RAG prototype (`archive/main5.py`) grading its own answers with the same LLM. They are self-assessments on four hand-picked questions, **not an evaluation** of the live system.

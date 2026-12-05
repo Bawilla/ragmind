@@ -65,3 +65,16 @@ def test_tpm_budget_waits_when_window_is_full(monkeypatch):
     client._window = [(client._window[0][0] - 59.9, 600)]  # about to expire
     client.invoke([])
     assert slept and slept[0] >= 0.5
+
+
+class ServerError(Exception):
+    status_code = 503
+
+
+def test_transient_errors_are_retried(monkeypatch):
+    monkeypatch.setattr("rag.generation.llm.time.sleep", lambda s: None)
+    ok = MagicMock(content="ok", usage_metadata={})
+    chat = MagicMock()
+    chat.invoke.side_effect = [ServerError(), ok]
+    assert LLMClient(chat, "m").invoke([]).text == "ok"
+    assert chat.invoke.call_count == 2
