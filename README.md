@@ -74,23 +74,23 @@ Every mean comes with a 95% bootstrap CI (2,000 resamples over questions). Compa
 | Adversarial | 3: prompt-injection attempts |
 | By type | 23 factual, 21 conceptual, 13 comparison, 7 multi-hop |
 
-- Items were drafted by an LLM from the papers' text.
+- Items were drafted by an LLM from the papers' text, then **hand-checked by the project owner** against the cited pages (December 2026). The review fixed 3 items: two gained a second gold page, and one question was reworded to remove an ambiguity.
 - Each answerable item quotes its supporting passage. A script checked every quote as an exact substring of the cited page.
 - Unanswerable topics were checked against the full text of all five papers.
-- **The items have not been hand-checked yet** (`"verified": false`). Until they are, every number below is on the *draft* set.
+- All 67 items are `"verified": true`. The set is still small, so the confidence intervals below are wide.
 
-### Results (draft golden set, 54 answerable questions)
+### Results (hand-verified golden set, 54 answerable questions)
 
 | Config | recall@1 | recall@5 | MRR | nDCG@5 |
 |---|---|---|---|---|
-| Original: dense top-5, chunks 800/100 | 0.444 [0.324, 0.574] | 0.648 [0.528, 0.769] | 0.565 [0.444, 0.681] | 0.284 [0.221, 0.348] |
-| **Shipped: hybrid BM25 + dense, cross-encoder rerank, chunks 800/100** | **0.815 [0.713, 0.907]** | **0.926 [0.861, 0.981]** | **0.903 [0.830, 0.968]** | **0.470 [0.419, 0.522]** |
-| Shipped − original (paired) | +0.370 [+0.250, +0.500] | +0.278 [+0.157, +0.398] | +0.339 [+0.231, +0.455] | +0.186 [+0.133, +0.238] |
+| Original: dense top-5, chunks 800/100 | 0.435 [0.315, 0.565] | 0.648 [0.528, 0.769] | 0.565 [0.444, 0.681] | 0.291 [0.225, 0.357] |
+| **Shipped: hybrid BM25 + dense, cross-encoder rerank, chunks 800/100** | **0.806 [0.704, 0.898]** | **0.926 [0.861, 0.981]** | **0.903 [0.826, 0.967]** | **0.480 [0.425, 0.536]** |
+| Shipped − original (paired) | +0.370 [+0.250, +0.500] | +0.278 [+0.157, +0.398] | +0.339 [+0.233, +0.454] | +0.189 [+0.136, +0.241] |
 
 Generation metrics aren't reported yet.
 
 - **Why.** The first full baseline run (pipeline answers plus the Ragas judge) was interrupted partway through judging. One full run of the golden set uses most of a day of Groq's free-tier quota (200K tokens per model per day).
-- **What survives.** The finished pipeline outputs and judge scores are cached in `evals/.cache/`, so `make eval CONFIG=baseline EVAL_ARGS=--include-unverified` resumes where it stopped.
+- **What survives.** The finished pipeline outputs and judge scores are cached in `evals/.cache/`, so `make eval CONFIG=baseline` resumes where it stopped.
 - **Where results go.** Once a run completes, `evals/report.py` adds faithfulness, answer relevancy, latency and cost to [evals/RESULTS.md](evals/RESULTS.md).
 
 ### Ablation (retrieval)
@@ -99,16 +99,16 @@ Each step is compared with the one before it on the same questions. `*` marks a 
 
 | Step | Δ recall@5 | Δ MRR |
 |---|---|---|
-| chunks 800/100 → 400/50 (dense) | +0.056 [−0.056, +0.167] | +0.016 [−0.081, +0.120] |
-| + BM25 hybrid (RRF) | +0.185 [+0.093, +0.287]* | +0.114 [+0.046, +0.184]* |
-| + cross-encoder rerank | +0.000 [−0.065, +0.065] | +0.127 [+0.042, +0.213]* |
-| chunks 400/50 → 800/100 (hybrid + rerank) | +0.054 [+0.000, +0.125] | +0.106 [+0.027, +0.191]* |
+| chunks 800/100 → 400/50 (dense) | +0.056 [−0.056, +0.167] | +0.025 [−0.069, +0.127] |
+| + BM25 hybrid (RRF) | +0.194 [+0.102, +0.296]* | +0.120 [+0.051, +0.191]* |
+| + cross-encoder rerank | −0.009 [−0.074, +0.046] | +0.115 [+0.030, +0.197]* |
+| chunks 400/50 → 800/100 (hybrid + rerank) | +0.037 [−0.009, +0.093] | +0.079 [+0.002, +0.158]* |
 
 All 11 configs, including the 1200/150 chunks, the section-aware splitter and rerank without BM25, are in [evals/RESULTS.md](evals/RESULTS.md).
 
 ### Refusal
 
-The refusal threshold is the best reranker score (a sigmoid) below which the system refuses. It was swept on the draft set by `evals/sweep_refusal.py`; see [evals/REFUSAL.md](evals/REFUSAL.md).
+The refusal threshold is the best reranker score (a sigmoid) below which the system refuses. It was swept on the golden set by `evals/sweep_refusal.py`; see [evals/REFUSAL.md](evals/REFUSAL.md).
 
 - **Choice: 0.70.** At that value it refuses **8 of 10 unanswerable** questions and **2 of 54 answerable** ones (3.7%).
 - **Rule.** Pick the highest refusal recall that refuses at most 5% of answerable questions. Wrongly refusing hides an answer the papers do have, so that error is the one to keep low.
@@ -122,12 +122,12 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
   - With the reranker, the first version was killed for running out of memory under `--memory=512m --cpus=0.1`: it scored all 20 candidates in one batch, and onnxruntime kept a ~270 MiB high-water mark from the first query. It now scores one pair per run with the onnxruntime memory arena off. Over five questions the container peaked at 304 MiB (cgroup), with 359 MiB peak RSS for the server process. Measured on an arm64 build; Render runs amd64, so that number is still to confirm. See [evals/results/2026-12-05_docker_memory.md](evals/results/2026-12-05_docker_memory.md).
 - **Batched LLM grading.** All 5 chunks are graded in one Groq call, not five, with a per-chunk fallback if the reply can't be parsed. Together with the answer call, a typical question takes 2 LLM calls.
 - **Hybrid + reranker.**
-  - The papers are dense with exact terms such as PopQA, ISSUP and Contriever. BM25 brought the largest gain (recall@5 +0.185).
-  - The cross-encoder mostly fixes the order of results (MRR +0.127), which matters because the grader and the refusal gate both act on the top results.
+  - The papers are dense with exact terms such as PopQA, ISSUP and Contriever. BM25 brought the largest gain (recall@5 +0.194).
+  - The cross-encoder mostly fixes the order of results (MRR +0.115), which matters because the grader and the refusal gate both act on the top results.
 - **Chunking: recursive 800/100.**
   - With dense retrieval alone, smaller chunks scored higher, but not significantly.
-  - With the full stack, 800 beat 400 on MRR (+0.106, CI excludes 0) and gives the LLM more text per citation.
-  - The section-aware splitter tied (recall@5 0.935 vs 0.926, MRR 0.858 vs 0.903), so the simpler splitter stayed.
+  - With the full stack, 800 beat 400 on MRR (+0.079, CI excludes 0) and gives the LLM more text per citation.
+  - The section-aware splitter tied (recall@5 0.935 vs 0.926, MRR 0.878 vs 0.903), so the simpler splitter stayed.
 - **Refusal threshold.** Chosen from the sweep above. Keeping answerable recall high came first: at most 5% of answerable questions refused.
 - **Render instead of Hugging Face Spaces.** HF Docker Spaces now need a paid plan for CPU hardware. Render's free web service runs the same image from `render.yaml` and deploys `main` once CI passes. The cost is a sleep after 15 minutes idle and a slow first request.
 - **CRAG instead of plain RAG.**
@@ -138,7 +138,7 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 ## Known limitations
 
 - **Narrow corpus.** Only five papers (622 chunks). Anything else gets refused or falls back to the web.
-- **Small, unverified eval set.** The CIs are wide, and most generation metrics are still pending.
+- **Small eval set.** 67 items, hand-checked by one person. The CIs are wide, and most generation metrics are still pending.
 - **LLM-judge bias.** Ragas scores come from an LLM judge, which favours fluent answers and has its own variance.
 - **Free tier.** About a minute of cold start after idling, and Groq rate limits: 8K tokens per minute and 200K per day for each model.
 - **Slow on 0.1 CPU.** A warm answer takes about 27 s (median of 9, arm64 build at `--cpus=0.1`). About 23 s of that is retrieval, half of it the reranker; at 1 CPU retrieval takes under 0.5 s. See [evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md).

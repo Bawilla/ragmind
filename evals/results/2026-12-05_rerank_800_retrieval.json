@@ -2,7 +2,7 @@
  "config": "rerank_800",
  "description": "Chunks 800/100 + dense top-20 reranked by the ONNX cross-encoder, keep 5",
  "date": "2026-12-05",
- "git_sha": "9cfb553",
+ "git_sha": "225d680",
  "index_version": "b27a7e34e03214da",
  "n_chunks": 622,
  "settings": {
@@ -38,8 +38,8 @@
   "n_answerable": 54,
   "n_unanswerable": 10,
   "n_adversarial": 3,
-  "verified_only": false,
-  "n_verified": 0
+  "verified_only": true,
+  "n_verified": 67
  },
  "mode": "retrieval-only",
  "judge_model": null,
@@ -47,9 +47,9 @@
  "quota_exhausted": false,
  "summary": {
   "recall@1": {
-   "mean": 0.7592592592592593,
-   "ci_low": 0.6574074074074074,
-   "ci_high": 0.8611111111111112,
+   "mean": 0.75,
+   "ci_low": 0.6388888888888888,
+   "ci_high": 0.8518518518518519,
    "n": 54
   },
   "recall@3": {
@@ -67,19 +67,19 @@
   "mrr": {
    "mean": 0.845679012345679,
    "ci_low": 0.7530864197530863,
-   "ci_high": 0.9320987654320988,
+   "ci_high": 0.9321759259259256,
    "n": 54
   },
   "ndcg@5": {
-   "mean": 0.4347416888539563,
-   "ci_low": 0.37598736185902154,
-   "ci_high": 0.4947570295529838,
+   "mean": 0.4418447697312033,
+   "ci_low": 0.3802003227005365,
+   "ci_high": 0.5045658521780035,
    "n": 54
   },
   "precision@5": {
-   "mean": 0.34074074074074057,
-   "ci_low": 0.28518518518518515,
-   "ci_high": 0.39629629629629626,
+   "mean": 0.3481481481481481,
+   "ci_low": 0.29259259259259246,
+   "ci_high": 0.4074074074074073,
    "n": 54
   }
  },
@@ -1265,12 +1265,12 @@
     }
    ],
    "top_score": 0.9375907313784968,
-   "recall@1": 0.0,
+   "recall@1": 0.5,
    "recall@3": 1.0,
    "recall@5": 1.0,
-   "mrr": 0.3333333333333333,
-   "ndcg@5": 0.4468535299918563,
-   "precision@5": 0.6
+   "mrr": 1.0,
+   "ndcg@5": 0.7860137352654724,
+   "precision@5": 0.8
   },
   {
    "id": "selfrag-08",
@@ -2101,12 +2101,12 @@
     }
    ],
    "top_score": 0.9491041034825058,
-   "recall@1": 1.0,
+   "recall@1": 0.5,
    "recall@3": 1.0,
    "recall@5": 1.0,
    "mrr": 1.0,
-   "ndcg@5": 0.48522855511632257,
-   "precision@5": 0.4
+   "ndcg@5": 0.6992148198508501,
+   "precision@5": 0.6
   },
   {
    "id": "litm-07",
@@ -2422,42 +2422,42 @@
    "answerable": true,
    "retrieved": [
     {
-     "chunk_id": "a0877b1d8503b05fb56401ceb4067f30",
-     "source": "corrective_rag.pdf",
-     "page": 3,
-     "score": 0.9566137027838697
-    },
-    {
      "chunk_id": "e77785f1372968bcda0f88bf1d69a7f6",
      "source": "corrective_rag.pdf",
      "page": 8,
-     "score": 0.952353027921334
+     "score": 0.9603055601327135
     },
     {
      "chunk_id": "712c1e0822d48e7c74dfc6fa5b8b06ea",
      "source": "corrective_rag.pdf",
      "page": 8,
-     "score": 0.92698507507416
+     "score": 0.9126427144949882
     },
     {
-     "chunk_id": "47faefef0cc9db67b37e7edc05ea1355",
+     "chunk_id": "a0877b1d8503b05fb56401ceb4067f30",
      "source": "corrective_rag.pdf",
-     "page": 5,
-     "score": 0.8630220361581601
+     "page": 3,
+     "score": 0.8936553026061533
     },
     {
      "chunk_id": "fd39ec097a4281a3ec635bd502247023",
      "source": "corrective_rag.pdf",
      "page": 9,
-     "score": 0.8259243593040246
+     "score": 0.8755855481231227
+    },
+    {
+     "chunk_id": "6b69fd3e7e886f8dc6a82cda90066df9",
+     "source": "rag_original.pdf",
+     "page": 7,
+     "score": 0.8206062970976729
     }
    ],
-   "top_score": 0.9566137027838697,
-   "recall@1": 0.5,
+   "top_score": 0.9603055601327135,
+   "recall@1": 0.0,
    "recall@3": 0.5,
    "recall@5": 0.5,
-   "mrr": 1.0,
-   "ndcg@5": 0.3391602052736161,
+   "mrr": 0.3333333333333333,
+   "ndcg@5": 0.16958010263680806,
    "precision@5": 0.2
   },
   {
@@ -2510,12 +2510,6 @@
      "score": 0.0025335961152236856
     },
     {
-     "chunk_id": "4aea916a7c110d1337f692aed4d46297",
-     "source": "self_rag.pdf",
-     "page": 8,
-     "score": 0.002449245735391144
-    },
-    {
      "chunk_id": "d4dd4c99ac289d3dec892bec9d002fa4",
      "source": "corrective_rag.pdf",
      "page": 1,
@@ -2532,6 +2526,12 @@
      "source": "rag_survey.pdf",
      "page": 4,
      "score": 0.000609663953970225
+    },
+    {
+     "chunk_id": "ecf12cada3ceb6096892eb51440a882b",
+     "source": "corrective_rag.pdf",
+     "page": 5,
+     "score": 0.0005554857607694667
     }
    ],
    "top_score": 0.0025335961152236856

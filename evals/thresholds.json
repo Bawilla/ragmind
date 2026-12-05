@@ -1,5 +1,5 @@
 {
-  "_comment": "Retrieval floors for the CI gate (evals/check_thresholds.py), applied to verified golden items only. Set from the shipped config (hybrid_rerank_800: recall@5 0.926, MRR 0.903 on the draft golden set, evals/results/2026-12-05_hybrid_rerank_800_retrieval.json) minus a 0.05 margin. Recompute once the golden set is hand-verified.",
+  "_comment": "Retrieval floors for the CI gate (evals/check_thresholds.py), applied to verified golden items only. Set from the shipped config (hybrid_rerank_800: recall@5 0.926, MRR 0.903 on the hand-verified golden set, evals/results/2026-12-05_hybrid_rerank_800_retrieval.json) minus a 0.05 margin.",
   "min": {
     "recall@5": 0.876,
     "mrr": 0.853

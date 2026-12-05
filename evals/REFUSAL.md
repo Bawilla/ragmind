@@ -1,6 +1,6 @@
 # Refusal threshold sweep
 
-Source: `2026-12-05_hybrid_rerank_800_retrieval.json` (config `hybrid_rerank_800`, 54 answerable + 10 unanswerable questions, **draft golden set, not yet hand-verified**).
+Source: `2026-12-05_hybrid_rerank_800_retrieval.json` (config `hybrid_rerank_800`, 54 answerable + 10 unanswerable questions).
 
 The gate refuses when the best retrieval score is below the threshold. Score = sigmoid of the cross-encoder logit.
 

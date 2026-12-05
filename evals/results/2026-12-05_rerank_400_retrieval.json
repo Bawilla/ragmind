@@ -2,7 +2,7 @@
  "config": "rerank_400",
  "description": "Chunks 400/50 + dense top-20 reranked by an ONNX cross-encoder (ms-marco-MiniLM-L-6-v2, int8), keep 5",
  "date": "2026-12-05",
- "git_sha": "9cfb553",
+ "git_sha": "225d680",
  "index_version": "9f772bad821a1e05",
  "n_chunks": 1200,
  "settings": {
@@ -38,8 +38,8 @@
   "n_answerable": 54,
   "n_unanswerable": 10,
   "n_adversarial": 3,
-  "verified_only": false,
-  "n_verified": 0
+  "verified_only": true,
+  "n_verified": 67
  },
  "mode": "retrieval-only",
  "judge_model": null,
@@ -49,37 +49,37 @@
   "recall@1": {
    "mean": 0.6203703703703703,
    "ci_low": 0.49976851851851856,
-   "ci_high": 0.75,
+   "ci_high": 0.7407407407407407,
    "n": 54
   },
   "recall@3": {
-   "mean": 0.8055555555555556,
-   "ci_low": 0.7037037037037037,
-   "ci_high": 0.8983796296296284,
-   "n": 54
-  },
-  "recall@5": {
    "mean": 0.8148148148148148,
-   "ci_low": 0.7129629629629629,
+   "ci_low": 0.7222222222222222,
    "ci_high": 0.9074074074074074,
    "n": 54
   },
+  "recall@5": {
+   "mean": 0.8240740740740741,
+   "ci_low": 0.7314814814814815,
+   "ci_high": 0.9166666666666666,
+   "n": 54
+  },
   "mrr": {
-   "mean": 0.747530864197531,
-   "ci_low": 0.6419753086419753,
-   "ci_high": 0.8518518518518519,
+   "mean": 0.7691358024691359,
+   "ci_low": 0.6678858024691358,
+   "ci_high": 0.8672993827160493,
    "n": 54
   },
   "ndcg@5": {
-   "mean": 0.40800297576329164,
-   "ci_low": 0.33825333081992226,
-   "ci_high": 0.47783927665251635,
+   "mean": 0.4273438306169531,
+   "ci_low": 0.3593857312897168,
+   "ci_high": 0.49561624204702914,
    "n": 54
   },
   "precision@5": {
-   "mean": 0.3407407407407406,
-   "ci_low": 0.2777777777777778,
-   "ci_high": 0.4037037037037037,
+   "mean": 0.3592592592592592,
+   "ci_low": 0.2962962962962962,
+   "ci_high": 0.4259259259259259,
    "n": 54
   }
  },
@@ -1265,12 +1265,12 @@
     }
    ],
    "top_score": 0.9697624203186301,
-   "recall@1": 1.0,
+   "recall@1": 0.5,
    "recall@3": 1.0,
    "recall@5": 1.0,
    "mrr": 1.0,
-   "ndcg@5": 0.3391602052736161,
-   "precision@5": 0.2
+   "ndcg@5": 0.830419897363192,
+   "precision@5": 0.8
   },
   {
    "id": "selfrag-08",
@@ -2104,9 +2104,9 @@
    "recall@1": 0.0,
    "recall@3": 1.0,
    "recall@5": 1.0,
-   "mrr": 0.3333333333333333,
-   "ndcg@5": 0.30078518014914984,
-   "precision@5": 0.4
+   "mrr": 0.5,
+   "ndcg@5": 0.5147714448836774,
+   "precision@5": 0.6
   },
   {
    "id": "litm-07",
@@ -2422,43 +2422,43 @@
    "answerable": true,
    "retrieved": [
     {
-     "chunk_id": "9977cbf617be2b6cbd7c848567d56e08",
-     "source": "self_rag.pdf",
-     "page": 1,
-     "score": 0.9166265587426962
+     "chunk_id": "ebd52b17679e2d42d131aaf11310c17b",
+     "source": "corrective_rag.pdf",
+     "page": 3,
+     "score": 0.9076337062337587
     },
     {
      "chunk_id": "8b17bee619c121edb9ac786a585b2cb9",
      "source": "corrective_rag.pdf",
      "page": 8,
-     "score": 0.9066742861929976
-    },
-    {
-     "chunk_id": "54799d4ccff7d51d0de77fc3bac3d398",
-     "source": "corrective_rag.pdf",
-     "page": 8,
-     "score": 0.8998716564604822
+     "score": 0.9001469140587236
     },
     {
      "chunk_id": "c4552e781cb40c0e02424cf339e06e52",
      "source": "corrective_rag.pdf",
      "page": 8,
-     "score": 0.8691677315605522
+     "score": 0.8837523273762332
     },
     {
-     "chunk_id": "05352d2b42c064f5136508a38df6d57a",
-     "source": "rag_original.pdf",
-     "page": 7,
-     "score": 0.7879545401830482
+     "chunk_id": "9977cbf617be2b6cbd7c848567d56e08",
+     "source": "self_rag.pdf",
+     "page": 1,
+     "score": 0.8705358144702267
+    },
+    {
+     "chunk_id": "54799d4ccff7d51d0de77fc3bac3d398",
+     "source": "corrective_rag.pdf",
+     "page": 8,
+     "score": 0.8692033523629503
     }
    ],
-   "top_score": 0.9166265587426962,
-   "recall@1": 0.0,
-   "recall@3": 0.0,
-   "recall@5": 0.0,
-   "mrr": 0.0,
-   "ndcg@5": 0.0,
-   "precision@5": 0.0
+   "top_score": 0.9076337062337587,
+   "recall@1": 0.5,
+   "recall@3": 0.5,
+   "recall@5": 0.5,
+   "mrr": 1.0,
+   "ndcg@5": 0.3391602052736161,
+   "precision@5": 0.2
   },
   {
    "id": "unans-01",

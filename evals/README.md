@@ -19,15 +19,15 @@ Each item:
 {"id": "crag-03", "question": "...", "reference_answer": "...",
  "gold_sources": [{"file": "corrective_rag.pdf", "page": 3}],
  "answerable": true, "type": "factual",
- "evidence": ["<verbatim passage from that page>"], "verified": false}
+ "evidence": ["<verbatim passage from that page>"], "verified": true}
 ```
 
 - `page` is the 0-based page index PyPDF assigns, the same number stored in the index metadata.
 - `evidence[i]` is an exact substring of page `gold_sources[i]`'s extracted text (checked by script when the set was built).
-- Items were drafted by an LLM from the papers' text, then the evidence quotes were checked mechanically. **They have not been hand-checked yet.** `verified` is `false` everywhere until a person reviews the item and flips it to `true`.
+- Items were drafted by an LLM from the papers' text, then the evidence quotes were checked mechanically. The project owner then hand-checked every item against its cited pages (December 2026) and set `verified: true`; 3 items were fixed in that review. New items start as `false` until a person reviews them.
 - Unanswerable topics were checked against the full text of all five papers by keyword search.
 
-Only `verified: true` items count by default. `--include-unverified` evaluates the draft set, and the results file records that (`golden.verified_only`, `golden.n_verified`).
+Only `verified: true` items count by default. `--include-unverified` also counts unreviewed items, and the results file records that (`golden.verified_only`, `golden.n_verified`).
 
 ## Running
 

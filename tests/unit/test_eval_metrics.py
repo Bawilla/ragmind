@@ -59,3 +59,16 @@ def test_refusal_sweep_ignores_adversarial_items():
     (point,) = sweep(rows, [0.5])
     assert point["false_refusal"] == 0.0 and point["refusal_recall"] == 1.0
     assert point["n_refused"] == 1
+
+
+def test_report_paired_rows_skip_adversarial_items():
+    from evals.report import per_question
+
+    run = {
+        "rows": [
+            {"id": "q1", "type": "factual", "answerable": True, "mrr": 1.0},
+            {"id": "q2", "type": "unanswerable", "answerable": False, "mrr": 0.0},
+            {"id": "adv-1", "type": "adversarial", "answerable": True, "mrr": 0.0},
+        ]
+    }
+    assert per_question(run, "mrr") == {"q1": 1.0}
