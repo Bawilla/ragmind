@@ -88,11 +88,17 @@ Every mean comes with a 95% bootstrap CI (2,000 resamples over questions). Compa
 | **Shipped: hybrid BM25 + dense, cross-encoder rerank, chunks 800/100** | **0.806 [0.704, 0.898]** | **0.926 [0.861, 0.981]** | **0.903 [0.826, 0.967]** | **0.480 [0.425, 0.536]** |
 | Shipped − original (paired) | +0.370 [+0.250, +0.500] | +0.278 [+0.157, +0.398] | +0.339 [+0.233, +0.454] | +0.189 [+0.136, +0.241] |
 
-Generation metrics aren't reported yet.
+### Generation (original system only, so far)
 
-- **Why.** The first full baseline run (pipeline answers plus the Ragas judge) was interrupted partway through judging. One full run of the golden set uses most of a day of Groq's free-tier quota (200K tokens per model per day).
-- **What survives.** The finished pipeline outputs and judge scores are cached in `evals/.cache/`, so `make eval CONFIG=baseline` resumes where it stopped.
-- **Where results go.** Once a run completes, `evals/report.py` adds faithfulness, answer relevancy, latency and cost to [evals/RESULTS.md](evals/RESULTS.md).
+Ragas scores from an LLM judge (`openai/gpt-oss-120b`) on the 54 answerable questions, for the **original** pipeline (`baseline`: dense retrieval, no reranker, refusal gate off). Source: `evals/results/2026-12-05_baseline.json`.
+
+| Config | Faithfulness | Answer relevancy | Answers with a citation |
+|---|---|---|---|
+| Original: dense top-5, chunks 800/100 | 0.684 [0.574, 0.778] | 0.652 [0.556, 0.738] | 0.63 [0.50, 0.76] |
+
+- **The shipped config hasn't been scored yet.** A full generation run uses most of a day of Groq's free-tier quota (200K tokens per model per day), so it's one config per day; the shipped config is next. Until then there's no measured claim that the reranker improves answers, only retrieval.
+- About a third of the original pipeline's answers carry no `[n]` citation.
+- Per query the original pipeline used 1865 tokens in and 210 out on average, about $0.39 per 1,000 questions at Groq's list price.
 
 ### Ablation (retrieval)
 
@@ -139,7 +145,7 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 ## Known limitations
 
 - **Narrow corpus.** Only five papers (622 chunks). Anything else gets refused or falls back to the web.
-- **Small eval set.** 67 items, hand-checked by one person. The CIs are wide, and most generation metrics are still pending.
+- **Small eval set.** 67 items, hand-checked by one person. The CIs are wide, and only the original pipeline has generation scores so far.
 - **LLM-judge bias.** Ragas scores come from an LLM judge, which favours fluent answers and has its own variance.
 - **Free tier.** About a minute of cold start after idling, and Groq rate limits: 8K tokens per minute and 200K per day for each model.
 - **Slow on 0.1 CPU.** A warm answer takes about 27 s (median of 9, arm64 build at `--cpus=0.1`). About 23 s of that is retrieval, half of it the reranker; at 1 CPU retrieval takes under 0.5 s. See [evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md).

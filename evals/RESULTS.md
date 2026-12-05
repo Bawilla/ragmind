@@ -6,13 +6,13 @@ below comes from one of those files. Brackets are 95% bootstrap CIs over questio
 
 Golden set: 54 answerable + 10 unanswerable questions (verified items only). Retrieval metrics use the answerable questions; a hit is a
 retrieved chunk from a gold (file, page). Faithfulness and answer relevancy are Ragas
-scores from an LLM judge (`n/a`).
+scores from an LLM judge (`openai/gpt-oss-120b`).
 
 ## Results
 
 | Config | recall@1 | recall@3 | recall@5 | mrr | ndcg@5 | faithfulness | answer_relevancy | refused (unanswerable) | refused (answerable) | answers with citations | p50 / p95 latency | tokens in / out | cost/query |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `baseline` | 0.435 [0.315, 0.565] | 0.583 [0.463, 0.704] | 0.648 [0.528, 0.769] | 0.565 [0.444, 0.681] | 0.291 [0.225, 0.357] | — | — | — | — | — | — | — | — |
+| `baseline` | 0.435 [0.315, 0.565] | 0.583 [0.463, 0.704] | 0.648 [0.528, 0.769] | 0.565 [0.444, 0.681] | 0.291 [0.225, 0.357] | 0.684 [0.574, 0.778] | 0.652 [0.556, 0.738] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.63 [0.50, 0.76] | 4.4 s / 53.9 s | 1865 / 210 | $0.393 / 1k |
 | `chunk_400` | 0.444 [0.324, 0.574] | 0.639 [0.509, 0.759] | 0.704 [0.583, 0.824] | 0.590 [0.473, 0.702] | 0.354 [0.280, 0.430] | — | — | — | — | — | — | — | — |
 | `chunk_1200` | 0.361 [0.241, 0.481] | 0.593 [0.472, 0.722] | 0.630 [0.509, 0.750] | 0.506 [0.389, 0.623] | 0.265 [0.206, 0.327] | — | — | — | — | — | — | — | — |
 | `section_800` | 0.389 [0.269, 0.519] | 0.574 [0.444, 0.713] | 0.657 [0.537, 0.778] | 0.518 [0.398, 0.638] | 0.277 [0.211, 0.347] | — | — | — | — | — | — | — | — |
@@ -24,7 +24,7 @@ scores from an LLM judge (`n/a`).
 | `hybrid_rerank_section` | 0.759 [0.648, 0.861] | 0.898 [0.824, 0.963] | 0.935 [0.880, 0.981] | 0.878 [0.805, 0.945] | 0.460 [0.405, 0.517] | — | — | — | — | — | — | — | — |
 | `hybrid_rerank_800` | 0.806 [0.704, 0.898] | 0.898 [0.824, 0.963] | 0.926 [0.861, 0.981] | 0.903 [0.826, 0.967] | 0.480 [0.425, 0.536] | — | — | — | — | — | — | — | — |
 
-Source files: `2026-12-05_baseline_retrieval.json`, `2026-12-05_chunk_400_retrieval.json`, `2026-12-05_chunk_1200_retrieval.json`, `2026-12-05_section_800_retrieval.json`, `2026-12-05_hybrid_400_retrieval.json`, `2026-12-05_hybrid_800_retrieval.json`, `2026-12-05_rerank_400_retrieval.json`, `2026-12-05_rerank_800_retrieval.json`, `2026-12-05_hybrid_rerank_400_retrieval.json`, `2026-12-05_hybrid_rerank_section_retrieval.json`, `2026-12-05_hybrid_rerank_800_retrieval.json`
+Source files: `2026-12-05_baseline.json`, `2026-12-05_chunk_400_retrieval.json`, `2026-12-05_chunk_1200_retrieval.json`, `2026-12-05_section_800_retrieval.json`, `2026-12-05_hybrid_400_retrieval.json`, `2026-12-05_hybrid_800_retrieval.json`, `2026-12-05_rerank_400_retrieval.json`, `2026-12-05_rerank_800_retrieval.json`, `2026-12-05_hybrid_rerank_400_retrieval.json`, `2026-12-05_hybrid_rerank_section_retrieval.json`, `2026-12-05_hybrid_rerank_800_retrieval.json`
 
 ## Ablation
 
