@@ -17,6 +17,12 @@ from rag.retrieval.base import RetrievedChunk, Retriever
 
 ONNX_FILE = "onnx/model_quantized.onnx"
 MAX_TOKENS = 256  # query + passage; chunks are ~800 chars (~200 tokens)
+# Pairs per ONNX run. Scoring all candidates in one padded batch made onnxruntime
+# allocate ~270 MiB on the first query, which pushed the API past 512 MB on Render
+# free. One pair per run also makes scores reproducible: the int8 graph quantises
+# activations with one scale per batch, so a passage's score depended on which other
+# candidates shared its batch (up to ~0.5 logits).
+SCORE_BATCH = 1
 
 
 def download_model(repo_id: str, cache_dir: Path | None = None) -> Path:
@@ -48,27 +54,44 @@ def load_model_dir(repo_id: str) -> Path:
 
 
 class CrossEncoder:
-    def __init__(self, model_dir: Path, max_tokens: int = MAX_TOKENS) -> None:
+    def __init__(
+        self, model_dir: Path, max_tokens: int = MAX_TOKENS, batch_size: int = SCORE_BATCH
+    ) -> None:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
         self.tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
         self.tokenizer.enable_truncation(max_length=max_tokens, strategy="only_second")
         self.tokenizer.enable_padding()
+        self.batch_size = max(1, batch_size)
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1  # Render free has a fraction of one CPU
         opts.inter_op_num_threads = 1
+        # The arena keeps its high-water mark for the life of the process, and
+        # memory patterns pre-plan buffers per input shape; neither pays off for
+        # small, variable-length batches under a 512 MB cap.
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
         self.session = ort.InferenceSession(
             str(model_dir / ONNX_FILE), opts, providers=["CPUExecutionProvider"]
         )
         self.input_names = {i.name for i in self.session.get_inputs()}
 
     def score(self, query: str, passages: list[str]) -> list[float]:
-        """Relevance logits (higher = more relevant), one per passage."""
+        """Relevance logits (higher = more relevant), one per passage.
+
+        Pairs are scored ``batch_size`` at a time. Each pair is padded only to the
+        longest pair in its own batch, and padding is masked out, so the logits
+        match scoring everything at once.
+        """
+        scores: list[float] = []
+        for start in range(0, len(passages), self.batch_size):
+            scores.extend(self._score_batch(query, passages[start : start + self.batch_size]))
+        return scores
+
+    def _score_batch(self, query: str, passages: list[str]) -> list[float]:
         import numpy as np
 
-        if not passages:
-            return []
         enc = self.tokenizer.encode_batch([(query, p) for p in passages])
         feeds: dict[str, Any] = {
             "input_ids": np.array([e.ids for e in enc], dtype=np.int64),

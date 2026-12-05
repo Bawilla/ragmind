@@ -19,7 +19,7 @@ flowchart TD
         F --> X[ONNX cross-encoder<br/>ms-marco-MiniLM-L-6-v2 int8<br/>keep top 5]
     end
 
-    R --> G{best score<br/>≥ 0.67?}
+    R --> G{best score<br/>≥ 0.70?}
     G -- no --> REF[refuse: not covered<br/>by the indexed papers<br/>no LLM call]
     G -- yes --> GR[grade 5 chunks<br/>one batched LLM call]
     GR -- all ambiguous<br/>and < 2 rewrites --> RW[rewrite query] --> R
@@ -90,7 +90,7 @@ Measured with `docker run --memory=512m`: see the README for the current peak.
   `{n, chunk_id, source, page, snippet, url}`, and the demo page renders them as
   footnotes.
 - **Refusal.** If the best reranker score (sigmoid of the logit) is below
-  `REFUSAL_THRESHOLD` (0.67, chosen by `evals/sweep_refusal.py`), the API answers
+  `REFUSAL_THRESHOLD` (0.70, chosen by `evals/sweep_refusal.py`), the API answers
   "not covered by the indexed papers" without calling the LLM. It also refuses
   when nothing relevant survives grading and the web search finds nothing.
 - **Prompt injection.** Retrieved text is marked as untrusted data, and both the

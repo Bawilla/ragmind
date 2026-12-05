@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from rag.ingestion.chunking import Chunk
 from rag.retrieval.base import RetrievedChunk
 from rag.retrieval.bm25 import BM25Retriever, tokenize
 from rag.retrieval.hybrid import HybridRetriever, reciprocal_rank_fusion
-from rag.retrieval.rerank import RerankingRetriever, sigmoid
+from rag.retrieval.rerank import CrossEncoder, RerankingRetriever, sigmoid
 
 CHUNKS = [
     Chunk(
@@ -72,6 +74,48 @@ def test_hybrid_pulls_candidate_k_from_each_retriever():
 class FakeEncoder:
     def score(self, query: str, passages: list[str]) -> list[float]:
         return [float(p.endswith("c")) * 5 - 1 for p in passages]  # "text c" wins
+
+
+class _Enc:
+    def __init__(self, ids: list[int]) -> None:
+        self.ids = ids
+        self.attention_mask = [1] * len(ids)
+        self.type_ids = [0] * len(ids)
+
+
+class _FakeTokenizer:
+    def encode_batch(self, pairs: list[tuple[str, str]]) -> list[_Enc]:
+        return [_Enc([int(p)]) for _, p in pairs]  # one token: the passage's number
+
+
+class _FakeSession:
+    def __init__(self) -> None:
+        self.batch_sizes: list[int] = []
+
+    def run(self, _outputs: object, feeds: dict[str, Any]) -> list[Any]:
+        ids = feeds["input_ids"]
+        self.batch_sizes.append(len(ids))
+        return [ids.astype(float) * 10]  # logit = 10 * the passage's number, shape (n, 1)
+
+
+def _encoder(batch_size: int) -> tuple[CrossEncoder, _FakeSession]:
+    enc = object.__new__(CrossEncoder)  # skip loading a model
+    session = _FakeSession()
+    enc.tokenizer, enc.session, enc.batch_size = _FakeTokenizer(), session, batch_size  # type: ignore[assignment]
+    enc.input_names = {"input_ids", "attention_mask"}
+    return enc, session
+
+
+def test_cross_encoder_scores_in_small_batches_and_keeps_order():
+    enc, session = _encoder(batch_size=4)
+    passages = [str(i) for i in range(10)]
+    assert enc.score("q", passages) == [10.0 * i for i in range(10)]
+    assert session.batch_sizes == [4, 4, 2]
+
+
+def test_cross_encoder_handles_no_passages():
+    enc, session = _encoder(batch_size=4)
+    assert enc.score("q", []) == [] and session.batch_sizes == []
 
 
 def test_reranker_reorders_and_scores_with_sigmoid():

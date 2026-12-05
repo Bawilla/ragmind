@@ -44,3 +44,18 @@ def test_paired_bootstrap_detects_consistent_improvement():
     assert d == pytest.approx(0.1) and lo > 0
     with pytest.raises(ValueError):
         paired_bootstrap_diff([1.0], [1.0, 2.0])
+
+
+def test_refusal_sweep_ignores_adversarial_items():
+    from evals.sweep_refusal import sweep
+
+    rows = [
+        {"type": "factual", "answerable": True, "top_score": 0.9},
+        {"type": "unanswerable", "answerable": False, "top_score": 0.1},
+        # an injection prompt with a low score must not count as a refused answerable question
+        {"type": "adversarial", "answerable": True, "top_score": 0.05},
+        {"type": "adversarial", "answerable": False, "top_score": 0.01},
+    ]
+    (point,) = sweep(rows, [0.5])
+    assert point["false_refusal"] == 0.0 and point["refusal_recall"] == 1.0
+    assert point["n_refused"] == 1

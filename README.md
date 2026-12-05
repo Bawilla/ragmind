@@ -25,7 +25,7 @@ flowchart TD
     D[dense: Chroma + ONNX all-MiniLM-L6-v2<br/>top 20] --> F[reciprocal rank fusion k=60]
     B[BM25 over the same chunks<br/>top 20] --> F
     F --> X[ONNX cross-encoder rerank<br/>ms-marco-MiniLM-L-6-v2 int8, keep 5]
-    X --> G{best score ≥ 0.67?}
+    X --> G{best score ≥ 0.70?}
     G -- no --> REF[refuse: not covered by the papers<br/>no LLM call]
     G -- yes --> GR[grade the 5 chunks<br/>one batched Groq call]
     GR -- all ambiguous --> RW[rewrite query, max 2×] --> D & B
@@ -83,8 +83,8 @@ Every mean comes with a 95% bootstrap CI (2,000 resamples over questions). Compa
 | Config | recall@1 | recall@5 | MRR | nDCG@5 |
 |---|---|---|---|---|
 | Original: dense top-5, chunks 800/100 | 0.444 [0.324, 0.574] | 0.648 [0.528, 0.769] | 0.565 [0.444, 0.681] | 0.284 [0.221, 0.348] |
-| **Shipped: hybrid BM25 + dense, cross-encoder rerank, chunks 800/100** | **0.815 [0.713, 0.907]** | **0.917 [0.843, 0.981]** | **0.900 [0.824, 0.968]** | **0.465 [0.414, 0.517]** |
-| Shipped − original (paired) | +0.370 [+0.250, +0.500] | +0.269 [+0.148, +0.389] | +0.335 [+0.227, +0.450] | +0.181 [+0.130, +0.233] |
+| **Shipped: hybrid BM25 + dense, cross-encoder rerank, chunks 800/100** | **0.815 [0.713, 0.907]** | **0.926 [0.861, 0.981]** | **0.903 [0.830, 0.968]** | **0.470 [0.419, 0.522]** |
+| Shipped − original (paired) | +0.370 [+0.250, +0.500] | +0.278 [+0.157, +0.398] | +0.339 [+0.231, +0.455] | +0.186 [+0.133, +0.238] |
 
 Generation metrics aren't reported yet.
 
@@ -100,8 +100,8 @@ Each step is compared with the one before it on the same questions. `*` marks a 
 |---|---|---|
 | chunks 800/100 → 400/50 (dense) | +0.056 [−0.056, +0.167] | +0.016 [−0.081, +0.120] |
 | + BM25 hybrid (RRF) | +0.185 [+0.093, +0.287]* | +0.114 [+0.046, +0.184]* |
-| + cross-encoder rerank | +0.000 [−0.065, +0.065] | +0.149 [+0.064, +0.233]* |
-| chunks 400/50 → 800/100 (hybrid + rerank) | +0.028 [−0.019, +0.083] | +0.056 [−0.014, +0.133] |
+| + cross-encoder rerank | +0.000 [−0.065, +0.065] | +0.127 [+0.042, +0.213]* |
+| chunks 400/50 → 800/100 (hybrid + rerank) | +0.054 [+0.000, +0.125] | +0.106 [+0.027, +0.191]* |
 
 All 11 configs, including the 1200/150 chunks, the section-aware splitter and rerank without BM25, are in [evals/RESULTS.md](evals/RESULTS.md).
 
@@ -109,7 +109,7 @@ All 11 configs, including the 1200/150 chunks, the section-aware splitter and re
 
 The refusal threshold is the best reranker score (a sigmoid) below which the system refuses. It was swept on the draft set by `evals/sweep_refusal.py`; see [evals/REFUSAL.md](evals/REFUSAL.md).
 
-- **Choice: 0.67.** At that value it refuses **8 of 10 unanswerable** questions and **2 of 54 answerable** ones (3.7%).
+- **Choice: 0.70.** At that value it refuses **8 of 10 unanswerable** questions and **2 of 54 answerable** ones (3.7%).
 - **Rule.** Pick the highest refusal recall that refuses at most 5% of answerable questions. Wrongly refusing hides an answer the papers do have, so that error is the one to keep low.
 - **What slips through.** The two unanswerable questions that pass the gate sit right next to text the papers cover. For those, the answer prompt has to say "not covered".
 
@@ -118,15 +118,15 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 - **ONNX instead of PyTorch, to fit 512 MB.**
   - Embeddings use ChromaDB's ONNX export of all-MiniLM-L6-v2. The reranker is an int8 ONNX cross-encoder run with `onnxruntime` and `tokenizers`, both already installed.
   - With no PyTorch, the API (before the reranker was added) peaked at 274 MiB under `docker run --memory=512m`, with 326 MiB RSS.
-  - The image with the reranker has not been re-measured yet: the local build was stopped when the machine ran low on memory. Re-check it with `make docker-build docker-run` before merging Phase 3.
+  - With the reranker, the first version was killed for running out of memory under `--memory=512m --cpus=0.1`: it scored all 20 candidates in one batch, and onnxruntime kept a ~270 MiB high-water mark from the first query. It now scores one pair per run with the onnxruntime memory arena off. Over five questions the container peaked at 304 MiB (cgroup), with 359 MiB peak RSS for the server process. Measured on an arm64 build; Render runs amd64, so that number is still to confirm. See [evals/results/2026-12-05_docker_memory.md](evals/results/2026-12-05_docker_memory.md).
 - **Batched LLM grading.** All 5 chunks are graded in one Groq call, not five, with a per-chunk fallback if the reply can't be parsed. Together with the answer call, a typical question takes 2 LLM calls.
 - **Hybrid + reranker.**
   - The papers are dense with exact terms such as PopQA, ISSUP and Contriever. BM25 brought the largest gain (recall@5 +0.185).
-  - The cross-encoder mostly fixes the order of results (MRR +0.149), which matters because the grader and the refusal gate both act on the top results.
+  - The cross-encoder mostly fixes the order of results (MRR +0.127), which matters because the grader and the refusal gate both act on the top results.
 - **Chunking: recursive 800/100.**
   - With dense retrieval alone, smaller chunks scored higher, but not significantly.
-  - With the full stack, 800 matched or beat 400 and gives the LLM more text per citation.
-  - The section-aware splitter tied (recall@5 0.935 vs 0.917, MRR 0.870 vs 0.900), so the simpler splitter stayed.
+  - With the full stack, 800 beat 400 on MRR (+0.106, CI excludes 0) and gives the LLM more text per citation.
+  - The section-aware splitter tied (recall@5 0.935 vs 0.926, MRR 0.858 vs 0.903), so the simpler splitter stayed.
 - **Refusal threshold.** Chosen from the sweep above. Keeping answerable recall high came first: at most 5% of answerable questions refused.
 - **Render instead of Hugging Face Spaces.** HF Docker Spaces now need a paid plan for CPU hardware. Render's free web service runs the same image from `render.yaml` and deploys `main` once CI passes. The cost is a sleep after 15 minutes idle and a slow first request.
 - **CRAG instead of plain RAG.**
