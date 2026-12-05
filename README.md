@@ -14,7 +14,7 @@ AgentMind answers questions about five retrieval-augmented-generation papers: th
 
 ![AgentMind answering "What problem does Corrective RAG solve?" with inline citations and the pipeline trace](docs/demo.gif)
 
-*Recorded with `scripts/record_demo.py` against a local container (512 MB, no CPU cap), played back in real time. Capped at 0.1 CPU like Render free, answers took a median of 27 s (arm64 build), most of it retrieval and reranking: see [the latency run](evals/results/2026-12-05_latency_arm64.md).*
+*Recorded with `scripts/record_demo.py` against a local container (512 MB, no CPU cap), played back in real time. On Render's free tier a warm answer takes a median of 10.2 s ([measured](evals/results/2026-12-05_latency_render.md)), most of it retrieval and reranking.*
 
 ## Architecture
 
@@ -148,7 +148,7 @@ The refusal threshold is the best reranker score (a sigmoid) below which the sys
 - **Small eval set.** 67 items, hand-checked by one person. The CIs are wide, and only the original pipeline has generation scores so far.
 - **LLM-judge bias.** Ragas scores come from an LLM judge, which favours fluent answers and has its own variance.
 - **Free tier.** About a minute of cold start after idling, and Groq rate limits: 8K tokens per minute and 200K per day for each model.
-- **Slow on 0.1 CPU.** A warm answer takes about 27 s (median of 9, arm64 build at `--cpus=0.1`). About 23 s of that is retrieval, half of it the reranker; at 1 CPU retrieval takes under 0.5 s. See [evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md).
+- **Slow on the free tier.** On Render a warm answer takes a median of 10.2 s, p95 19.2 s (n=9, [evals/results/2026-12-05_latency_render.md](evals/results/2026-12-05_latency_render.md)). Under a strict `--cpus=0.1` cap locally it's 27 s, about 23 s of it retrieval and half of that the reranker; at 1 CPU retrieval takes under 0.5 s ([evals/results/2026-12-05_latency_arm64.md](evals/results/2026-12-05_latency_arm64.md)).
 - **The refusal gate misses casual phrasings.** The golden set's questions are carefully worded, and only 2 of 54 are wrongly refused. Six informally phrased questions the papers do answer, such as "How does CRAG decide when to fall back to web search?" (best score 0.57), fared much worse: 4 of 6 were refused. They're a small, targeted probe, verified by the owner and kept out of the main metrics ([evals/results/2026-12-05_refusal_paraphrase_probe.md](evals/results/2026-12-05_refusal_paraphrase_probe.md)), but they show the 2/54 rate is optimistic for real use. On them, retrieval scores recall@5 0.50 and MRR 0.29, against 0.926 and 0.903 on the main set.
 - **English only.** Both embedding models are English-only.
 - **Web fallback.** Answers that use the web depend on what DuckDuckGo returns at the time.
