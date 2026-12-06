@@ -84,7 +84,9 @@ def config_fingerprint(settings: Settings, index_version: str) -> str:
     skip = {"papers_dir", "papers_manifest", "chroma_dir", "static_dir", "enable_upload"}
     skip |= set(EVAL_LLM_SETTINGS)
     dump = {k: v for k, v in settings.model_dump(mode="json").items() if k not in skip}
-    return cache_key(dump, index_version)
+    # Prompt text changes answers too; without it a prompt edit would replay stale answers.
+    prompts = (ROOT / "src" / "rag" / "generation" / "prompts.py").read_text(encoding="utf-8")
+    return cache_key(dump, index_version, prompts)
 
 
 def git_sha() -> str:

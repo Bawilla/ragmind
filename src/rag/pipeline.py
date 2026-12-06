@@ -149,7 +149,9 @@ def context_items(
 def build_answer_messages(question: str, items: list[ContextItem]) -> list[BaseMessage]:
     return [
         SystemMessage(content=ANSWER_SYSTEM),
-        HumanMessage(content=f"Sources:\n{format_context(items)}\n\nQuestion: {question}"),
+        HumanMessage(
+            content=f"Sources:\n{format_context(items)}\n\n<question>\n{question}\n</question>"
+        ),
     ]
 
 

@@ -37,6 +37,8 @@ def load_results() -> list[dict[str, Any]]:
     out = []
     for p in sorted(RESULTS.glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
+        if "mode" not in d:  # not a run_eval.py result (e.g. a probe's data file)
+            continue
         d["_file"] = p.name
         out.append(d)
     return out
