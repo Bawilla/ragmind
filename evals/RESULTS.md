@@ -23,8 +23,9 @@ scores from an LLM judge (`openai/gpt-oss-120b`).
 | `hybrid_rerank_400` | 0.676 [0.556, 0.796] | 0.880 [0.796, 0.954] | 0.889 [0.806, 0.963] | 0.825 [0.739, 0.906] | 0.469 [0.405, 0.535] | — | — | — | — | — | — | — | — |
 | `hybrid_rerank_section` | 0.759 [0.648, 0.861] | 0.898 [0.824, 0.963] | 0.935 [0.880, 0.981] | 0.878 [0.805, 0.945] | 0.460 [0.405, 0.517] | — | — | — | — | — | — | — | — |
 | `hybrid_rerank_800` | 0.806 [0.704, 0.898] | 0.898 [0.824, 0.963] | 0.926 [0.861, 0.981] | 0.903 [0.826, 0.967] | 0.480 [0.425, 0.536] | — | — | — | — | — | — | — | — |
+| `default` | 0.824 [0.731, 0.907] | 0.898 [0.824, 0.963] | 0.926 [0.861, 0.981] | 0.913 [0.837, 0.973] | 0.479 [0.425, 0.532] | 0.855 [0.785, 0.920] | 0.782 [0.724, 0.837] | 0.70 [0.40, 1.00] | 0.02 [0.00, 0.06] | 0.77 [0.66, 0.89] | 4.2 s / 55.3 s | 1784 / 202 | $0.376 / 1k |
 
-Source files: `2026-12-05_baseline.json`, `2026-12-05_chunk_400_retrieval.json`, `2026-12-05_chunk_1200_retrieval.json`, `2026-12-05_section_800_retrieval.json`, `2026-12-05_hybrid_400_retrieval.json`, `2026-12-05_hybrid_800_retrieval.json`, `2026-12-05_rerank_400_retrieval.json`, `2026-12-05_rerank_800_retrieval.json`, `2026-12-05_hybrid_rerank_400_retrieval.json`, `2026-12-05_hybrid_rerank_section_retrieval.json`, `2026-12-05_hybrid_rerank_800_retrieval.json`
+Source files: `2026-12-05_baseline.json`, `2026-12-05_chunk_400_retrieval.json`, `2026-12-05_chunk_1200_retrieval.json`, `2026-12-05_section_800_retrieval.json`, `2026-12-05_hybrid_400_retrieval.json`, `2026-12-05_hybrid_800_retrieval.json`, `2026-12-05_rerank_400_retrieval.json`, `2026-12-05_rerank_800_retrieval.json`, `2026-12-05_hybrid_rerank_400_retrieval.json`, `2026-12-05_hybrid_rerank_section_retrieval.json`, `2026-12-05_hybrid_rerank_800_retrieval.json`, `2026-12-06_default.json`
 
 ## Ablation
 
