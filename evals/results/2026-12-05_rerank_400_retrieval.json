@@ -2,7 +2,7 @@
  "config": "rerank_400",
  "description": "Chunks 400/50 + dense top-20 reranked by an ONNX cross-encoder (ms-marco-MiniLM-L-6-v2, int8), keep 5",
  "date": "2026-12-05",
- "git_sha": "225d680",
+ "git_sha": "3c0ec38",
  "index_version": "9f772bad821a1e05",
  "n_chunks": 1200,
  "settings": {

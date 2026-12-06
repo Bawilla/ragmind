@@ -2,7 +2,7 @@
  "config": "hybrid_rerank_section",
  "description": "Section-aware chunks (800/100 cap) + hybrid BM25/dense RRF candidates reranked by the ONNX cross-encoder",
  "date": "2026-12-02",
- "git_sha": "4fab87c-dirty",
+ "git_sha": "e59ad9d-dirty",
  "index_version": "f14d340847ce4400",
  "n_chunks": 700,
  "settings": {

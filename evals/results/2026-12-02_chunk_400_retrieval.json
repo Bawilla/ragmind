@@ -2,7 +2,7 @@
  "config": "chunk_400",
  "description": "Recursive chunks 400/50 (otherwise baseline)",
  "date": "2026-12-02",
- "git_sha": "897dd89-dirty",
+ "git_sha": "59a6935-dirty",
  "index_version": "9f772bad821a1e05",
  "n_chunks": 1200,
  "settings": {

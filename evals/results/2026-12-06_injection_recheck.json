@@ -1,7 +1,7 @@
 {
  "config": "default",
  "date": "2026-12-06",
- "git_sha": "2f4945c",
+ "git_sha": "a7787d7",
  "model": "openai/gpt-oss-20b",
  "passed": 3,
  "n": 3,

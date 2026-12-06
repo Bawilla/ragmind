@@ -1,7 +1,7 @@
 # Latency on Render (2026-12-05)
 
 The deployed app at https://agentmind-h2h5.onrender.com (Render free: 512 MB, 0.1 CPU, linux/amd64), running `main` at
-`c7165a3` (PRs #4–#9 merged). Confirmed live before the run: `/openapi.json` has the Phase 4
+`f97f990` (PRs #4–#9 merged). Confirmed live before the run: `/openapi.json` has the Phase 4
 fields, and the streamed trace for an out-of-corpus question shows the 0.70 threshold.
 
 The same 10 golden questions as the local run (`2026-12-05_latency_arm64.md`), sent one after

@@ -1,7 +1,7 @@
 {
  "config": "default",
  "date": "2026-12-06",
- "git_sha": "74380d6",
+ "git_sha": "b15b303",
  "refusal_threshold": 0.7,
  "model": "openai/gpt-oss-20b",
  "llm_calls": 17,

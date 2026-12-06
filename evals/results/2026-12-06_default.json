@@ -2,7 +2,7 @@
  "config": "default",
  "description": "Shipped defaults (src/rag/config.py): hybrid BM25 + dense RRF, ONNX cross-encoder rerank, recursive chunks 800/100",
  "date": "2026-12-06",
- "git_sha": "74380d6",
+ "git_sha": "b15b303",
  "index_version": "b27a7e34e03214da",
  "n_chunks": 622,
  "settings": {

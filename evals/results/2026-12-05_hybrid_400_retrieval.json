@@ -2,7 +2,7 @@
  "config": "hybrid_400",
  "description": "Chunks 400/50 + hybrid: BM25 + dense (20 candidates each) fused with RRF k=60",
  "date": "2026-12-05",
- "git_sha": "225d680",
+ "git_sha": "3c0ec38",
  "index_version": "9f772bad821a1e05",
  "n_chunks": 1200,
  "settings": {
