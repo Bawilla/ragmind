@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     # The scale depends on the retriever (reranker: sigmoid of the cross-encoder logit).
     # 0.70 was chosen by evals/sweep_refusal.py on the shipped config (evals/REFUSAL.md).
     refusal_threshold: float = 0.70
+    # When the gate would refuse, rewrite the question once into the papers' vocabulary,
+    # retrieve again and refuse only if that also scores below the threshold. Casual
+    # phrasings otherwise get refused (evals/results/2026-12-05_refusal_paraphrase_probe.md).
+    rescue_rewrite: bool = True
     web_max_results: int = 3
 
     # ── Chunking / indexing ──────────────────────────────────────────────────

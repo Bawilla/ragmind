@@ -167,6 +167,7 @@ def run_pipeline(
                 "grades": res.grades,
                 "tool_used": res.tool_used,
                 "rewrites": res.rewrite_count,
+                "rescued": bool(getattr(res, "rescued", False)),
                 "refused": bool(getattr(res, "refused", False)),
                 "refusal_reason": getattr(res, "refusal_reason", ""),
                 "citations": [c.to_dict() for c in getattr(res, "citations", [])],

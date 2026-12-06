@@ -119,7 +119,9 @@ def test_ask_stream_events(client_factory):
 
 
 def test_ask_refuses_below_threshold(client_factory):
-    r = client_factory([], refusal_threshold=0.95).post("/ask", json={"question": "GraphRAG?"})
+    r = client_factory([], refusal_threshold=0.95, rescue_rewrite=False).post(
+        "/ask", json={"question": "GraphRAG?"}
+    )
     body = r.json()
     assert r.status_code == 200 and body["refused"] is True and body["citations"] == []
     assert "indexed papers" in body["answer"]

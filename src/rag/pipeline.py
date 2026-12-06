@@ -1,11 +1,15 @@
 """Corrective RAG (CRAG) pipeline with grounded, cited answers.
 
-retrieve -> (refuse | grade_chunks -> (answer | web_search -> answer | rewrite_query -> retrieve))
+retrieve -> (rescue_query -> retrieve | refuse
+             | grade_chunks -> (answer | web_search -> answer | rewrite_query -> retrieve))
 
 * Refusal gate: if the best retrieval score is below ``refusal_threshold`` the
   question is treated as not covered by the indexed papers and no answer is
   generated (``refused=True``). Same when nothing relevant survives grading and
   the web fallback finds nothing.
+* Rescue: before refusing, the question is rewritten once into the papers'
+  vocabulary and retrieved again (``rescue_rewrite``); the gate then applies to
+  the new retrieval. Casually worded questions otherwise score too low.
 * Answers cite the numbered context inline ([1], [2]); the citations come back
   as ``{n, chunk_id, source, page, snippet}`` (web results: ``source="web"``).
 
@@ -35,7 +39,7 @@ from rag.generation.grading import grade_batch
 from rag.generation.llm import LLMClient, UsageMeter
 from rag.generation.prompts import ANSWER_SYSTEM, REFUSAL_ANSWER
 from rag.retrieval.base import RetrievedChunk, Retriever
-from rag.retrieval.rewrite import rewrite_query
+from rag.retrieval.rewrite import rescue_query, rewrite_query
 from rag.retrieval.web import WebResult, format_web_context, web_search
 
 
@@ -43,6 +47,7 @@ class CragState(TypedDict):
     question: str
     original_question: str
     rewrite_count: int
+    rescued: bool
     retrieved: list[RetrievedChunk]
     grades: list[str]
     web_results: list[WebResult]
@@ -66,6 +71,7 @@ class PipelineResult:
     citations: list[Citation] = field(default_factory=list)
     refused: bool = False
     refusal_reason: str = ""
+    rescued: bool = False  # the refusal gate's rescue rewrite ran
 
     @property
     def web_context(self) -> str:
@@ -169,8 +175,16 @@ class CragPipeline:
         if state.get("rewrite_count", 0) == 0 and should_refuse(
             state["retrieved"], self.settings.refusal_threshold
         ):
+            if self.settings.rescue_rewrite and not state.get("rescued", False):
+                return "rescue_query"
             return "refuse"
         return "grade_chunks"
+
+    def _rescue(self, state: CragState) -> dict[str, Any]:
+        print("\n[Node: rescue_query]  best score below the refusal threshold")
+        new_q = rescue_query(self.llm, state["original_question"], state["meter"])
+        print(f"  Rewritten: {new_q!r}")
+        return {"question": new_q, "rescued": True}
 
     def _refuse(self, state: CragState) -> dict[str, Any]:
         top = state["retrieved"][0].score if state["retrieved"] else 0.0
@@ -226,13 +240,16 @@ class CragPipeline:
         g = StateGraph(CragState)
         g.add_node("retrieve", self._retrieve)
         g.add_node("refuse", self._refuse)
+        g.add_node("rescue_query", self._rescue)
         g.add_node("grade_chunks", self._grade)
         g.add_node("web_search", self._web)
         g.add_node("rewrite_query", self._rewrite)
         g.add_node("answer", self._answer)
         g.set_entry_point("retrieve")
         g.add_conditional_edges(
-            "retrieve", self._gate, {"refuse": "refuse", "grade_chunks": "grade_chunks"}
+            "retrieve",
+            self._gate,
+            {"refuse": "refuse", "rescue_query": "rescue_query", "grade_chunks": "grade_chunks"},
         )
         g.add_conditional_edges(
             "grade_chunks",
@@ -241,6 +258,7 @@ class CragPipeline:
         )
         g.add_edge("web_search", "answer")
         g.add_edge("rewrite_query", "retrieve")
+        g.add_edge("rescue_query", "retrieve")
         g.add_edge("refuse", END)
         g.add_edge("answer", END)
         return g.compile()
@@ -251,6 +269,7 @@ class CragPipeline:
             "question": question,
             "original_question": question,
             "rewrite_count": 0,
+            "rescued": False,
             "retrieved": [],
             "grades": [],
             "web_results": [],
@@ -276,6 +295,7 @@ class CragPipeline:
             citations=final["citations"],
             refused=final["refused"],
             refusal_reason=final["refusal_reason"],
+            rescued=final["rescued"],
         )
 
     def stream(self, question: str) -> Iterator[dict[str, Any]]:
@@ -288,6 +308,7 @@ class CragPipeline:
         meter = UsageMeter()
         current = question
         rewrite_count = 0
+        rescued = False
         retrieved: list[RetrievedChunk] = []
         grades: list[str] = []
         web_results: list[WebResult] = []
@@ -304,6 +325,7 @@ class CragPipeline:
                     rewrite_count=rewrite_count,
                     latency_ms=round((time.perf_counter() - t0) * 1000, 1),
                     usage=meter,
+                    rescued=rescued,
                     **kw,
                 ),
             }
@@ -315,6 +337,16 @@ class CragPipeline:
 
             if rewrite_count == 0 and should_refuse(retrieved, self.settings.refusal_threshold):
                 top = retrieved[0].score if retrieved else 0.0
+                if self.settings.rescue_rewrite and not rescued:
+                    yield {
+                        "type": "status",
+                        "message": f"Best match scores {top:.2f} (< {self.settings.refusal_threshold})"
+                        " — rephrasing the question once before giving up...",
+                    }
+                    current = rescue_query(self.llm, question, meter)
+                    rescued = True
+                    yield {"type": "status", "message": f"Query rewritten to: {current!r}"}
+                    continue
                 yield {
                     "type": "status",
                     "message": f"Best match scores {top:.2f} (< {self.settings.refusal_threshold}) "
