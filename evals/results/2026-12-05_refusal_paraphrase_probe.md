@@ -4,7 +4,7 @@ The golden set's questions are carefully worded, and the gate wrongly refuses 2 
 them. The demo's own example, "How does CRAG decide when to fall back to web search?", is
 refused too, so six informally phrased questions were added to `evals/golden.jsonl` as
 `para-01` … `para-06`, each answered by the papers with an evidence quote checked as an exact
-substring of its cited page. The owner has verified them. Because they were written to probe
+substring of its cited page. I have verified them. Because they were written to probe
 a failure already found, they have their own type, `paraphrase`, and like the adversarial
 items are kept out of the main metrics, the refusal sweep and the CI gate.
 `run_eval.py` reports them in a separate `summary.paraphrase` block; in
