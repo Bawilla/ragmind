@@ -24,7 +24,7 @@ Each item:
 
 - `page` is the 0-based page index PyPDF assigns, the same number stored in the index metadata.
 - `evidence[i]` is an exact substring of page `gold_sources[i]`'s extracted text (checked by script when the set was built).
-- Items were drafted by an LLM from the papers' text, then the evidence quotes were checked mechanically. The project owner then hand-checked every item against its cited pages (December 2026) and set `verified: true`; 3 items were fixed in that review. New items start as `false` until a person reviews them.
+- Items were drafted by an LLM from the papers' text, then the evidence quotes were checked mechanically. I then hand-checked every item against its cited pages (December 2026) and set `verified: true`; 3 items were fixed in that review. New items start as `false` until a person reviews them.
 - Unanswerable topics were checked against the full text of all five papers by keyword search.
 
 Only `verified: true` items count by default. `--include-unverified` also counts unreviewed items, and the results file records that (`golden.verified_only`, `golden.n_verified`).
