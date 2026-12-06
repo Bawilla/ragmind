@@ -2,7 +2,7 @@
  "config": "section_800",
  "description": "Section-aware chunks: split at headings, then cap at 800/100 (otherwise baseline)",
  "date": "2026-12-02",
- "git_sha": "4fab87c-dirty",
+ "git_sha": "e59ad9d-dirty",
  "index_version": "f14d340847ce4400",
  "n_chunks": 700,
  "settings": {

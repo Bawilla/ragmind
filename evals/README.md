@@ -38,7 +38,14 @@ python evals/run_eval.py --config baseline --retrieval-only
 # full: pipeline answers + Ragas judge (needs GROQ_API_KEY and the eval venv)
 python evals/run_eval.py --config baseline
 python evals/report.py --configs baseline ...      # -> evals/RESULTS.md
+
+# targeted checks (a few Groq calls each)
+python evals/probe_rescue.py       # refusal gate with and without the rescue rewrite
+python evals/check_injection.py    # the 3 adversarial items through the shipped pipeline
 ```
+
+A full run of the shipped config takes several hours, almost all of it pacing
+under the tokens-per-minute budget.
 
 Configs are JSON files in `evals/configs/` whose `settings` override `rag.config.Settings`
 (e.g. `{"use_bm25": true}`). Each config gets its own cached index under `evals/.cache/indexes/<index_version>/`.
@@ -71,7 +78,7 @@ The harness:
 
 - paces calls with a client-side tokens-per-minute budget and retries 429s with backoff,
 - stops cleanly when the daily quota is exhausted and keeps everything done so far,
-- caches pipeline outputs (keyed by config fingerprint + question) and judge scores (keyed by
+- caches pipeline outputs (keyed by config fingerprint, the text of `prompts.py` and the question) and judge scores (keyed by
   judge model + metric + question + answer + contexts) in `evals/.cache/`, so a re-run resumes
   instead of re-spending calls.
 

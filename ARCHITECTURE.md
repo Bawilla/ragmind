@@ -20,7 +20,8 @@ flowchart TD
     end
 
     R --> G{best score<br/>≥ 0.70?}
-    G -- no --> REF[refuse: not covered<br/>by the indexed papers<br/>no LLM call]
+    G -- no, first try --> RS[rescue: rewrite once<br/>in the papers' wording] --> R
+    G -- no, after rescue --> REF[refuse: not covered<br/>by the indexed papers]
     G -- yes --> GR[grade 5 chunks<br/>one batched LLM call]
     GR -- all ambiguous<br/>and < 2 rewrites --> RW[rewrite query] --> R
     GR -- some irrelevant --> W[DuckDuckGo web search]
@@ -90,9 +91,13 @@ Measured with `docker run --memory=512m`: see the README for the current peak.
   `{n, chunk_id, source, page, snippet, url}`, and the demo page renders them as
   footnotes.
 - **Refusal.** If the best reranker score (sigmoid of the logit) is below
-  `REFUSAL_THRESHOLD` (0.70, chosen by `evals/sweep_refusal.py`), the API answers
-  "not covered by the indexed papers" without calling the LLM. It also refuses
-  when nothing relevant survives grading and the web search finds nothing.
+  `REFUSAL_THRESHOLD` (0.70, chosen by `evals/sweep_refusal.py`), the question is
+  rewritten once into the papers' vocabulary (`rescue_query`, one LLM call) and
+  retrieved again. If that also scores below 0.70, the API answers "not covered by
+  the indexed papers" without generating. `RESCUE_REWRITE=false` refuses on the first
+  low score instead. The rescue exists because casually worded questions scored too
+  low (`evals/results/2026-12-06_rescue_probe.md`). The API also refuses when nothing
+  relevant survives grading and the web search finds nothing.
 - **Prompt injection.** Retrieved text is marked as untrusted data, and both the
   grading and answer prompts say never to follow instructions found inside it.
   Three adversarial golden items check this.

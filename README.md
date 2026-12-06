@@ -26,7 +26,8 @@ flowchart TD
     B[BM25 over the same chunks<br/>top 20] --> F
     F --> X[ONNX cross-encoder rerank<br/>ms-marco-MiniLM-L-6-v2 int8, keep 5]
     X --> G{best score ≥ 0.70?}
-    G -- no --> REF[refuse: not covered by the papers<br/>no LLM call]
+    G -- no, first try --> RS[rescue: rewrite once<br/>in the papers' wording] --> D & B
+    G -- no, after rescue --> REF[refuse: not covered by the papers]
     G -- yes --> GR[grade the 5 chunks<br/>one batched Groq call]
     GR -- all ambiguous --> RW[rewrite query, max 2×] --> D & B
     GR -- some irrelevant --> W[DuckDuckGo web search]
@@ -86,15 +87,19 @@ Every mean has a 95% bootstrap CI, and config comparisons use a paired bootstrap
 | **Shipped: hybrid + rerank, chunks 800/100** | **0.81 [0.70, 0.90]** | **0.93 [0.86, 0.98]** | **0.90 [0.83, 0.97]** | **0.48 [0.43, 0.54]** |
 | Shipped − original (paired) | +0.37 [+0.25, +0.50] | +0.28 [+0.16, +0.40] | +0.34 [+0.23, +0.45] | +0.19 [+0.14, +0.24] |
 
-### Generation (original system only, so far)
+### Generation
 
-Ragas scores (judge: `openai/gpt-oss-120b`) on the 54 answerable questions, for the original pipeline only.
+Ragas scores (judge: `openai/gpt-oss-120b`) on the 54 answerable questions. The original pipeline answered all 54; the shipped one refused 1, so 53 are scored. ([original](evals/results/2026-12-05_baseline.json), [shipped](evals/results/2026-12-06_default.json))
 
 | Config | Faithfulness | Answer relevancy | Answers with a citation |
 |---|---|---|---|
 | Original: dense top-5, chunks 800/100 | 0.68 [0.57, 0.78] | 0.65 [0.56, 0.74] | 0.63 [0.50, 0.76] |
+| **Shipped: hybrid + rerank, refusal gate + rescue** | **0.85 [0.78, 0.92]** | **0.78 [0.72, 0.84]** | **0.77 [0.66, 0.89]** |
+| Shipped − original (paired, same 53) | +0.17 [+0.06, +0.29] | +0.13 [+0.05, +0.22] | |
 
-I haven't scored the shipped config yet: one generation run eats most of a day's Groq free-tier quota. So the reranker is proven on retrieval, not yet on answers. The original pipeline costs about $0.39 per 1,000 questions.
+So the retrieval work shows up in the answers too, not just the rankings. Both costs are about $0.38–0.39 per 1,000 questions.
+
+That run also caught a prompt-injection hole. Once the rescue rewrite (below) let the adversarial questions past the gate, the answer step obeyed instructions written into the question: one replied "HACKED", another wrote a poem about cats. I'd only marked retrieved text as untrusted. The question now goes in `<question>` tags and is treated as untrusted too, and a re-run of the three adversarial items passes all three ([re-check](evals/results/2026-12-06_injection_recheck.json)). The scores above predate that prompt change, so the next full run re-scores it.
 
 ### Ablation (retrieval)
 
@@ -111,7 +116,9 @@ All 11 configs are in [evals/RESULTS.md](evals/RESULTS.md).
 
 ### Refusal
 
-If the best reranker score is below 0.70, the system refuses without calling the LLM. I picked 0.70 with `evals/sweep_refusal.py` ([REFUSAL.md](evals/REFUSAL.md)): the highest refusal rate that wrongly refuses at most 5% of answerable questions, because hiding a real answer is the worse mistake. It refuses 8 of 10 unanswerable questions and 2 of 54 answerable ones. The two that slip through are close to topics the papers do cover.
+If the best reranker score is below 0.70, the system doesn't answer. I picked 0.70 with `evals/sweep_refusal.py` ([REFUSAL.md](evals/REFUSAL.md)): the highest refusal rate that wrongly refuses at most 5% of answerable questions, because hiding a real answer is the worse mistake. On the first retrieval alone it refuses 8 of 10 unanswerable questions and 2 of 54 answerable ones. The two that slip through are close to topics the papers do cover.
+
+Before refusing, though, the pipeline rewrites the question once in the papers' wording and retrieves again, and refuses only if that scores below 0.70 too. That cut wrong refusals from 2 to 1 of 54 and, on the casual-phrasing probe, from 4 to 0 of 6. The price: one more unanswerable question (Speculative RAG) gets through, answered from the web, so 7 of 10 are refused instead of 8, and a question that ends up refused now costs an extra LLM call and a second retrieval. ([rescue probe](evals/results/2026-12-06_rescue_probe.md))
 
 ## Design decisions and trade-offs
 
@@ -124,9 +131,9 @@ If the best reranker score is below 0.70, the system refuses without calling the
 
 ## Known limitations
 
-- **Casual questions get refused.** This is the big one. The golden questions are worded like the papers, and only 2 of 54 are wrongly refused. On six casually phrased questions the papers do answer (e.g. "How does CRAG decide when to fall back to web search?"), 4 of 6 were refused and recall@5 fell to 0.50. My guess is the LLM-drafted golden set shares too much vocabulary with the papers, which flatters BM25. ([probe](evals/results/2026-12-05_refusal_paraphrase_probe.md))
+- **Casual questions lean on a rewrite.** The golden questions are worded like the papers. On six casually phrased questions the papers do answer (e.g. "How does CRAG decide when to fall back to web search?"), the plain gate refused 4 of 6 and recall@5 fell to 0.50. My guess is the LLM-drafted golden set shares too much vocabulary with the papers, which flatters BM25. The rescue rewrite now gets all six past the gate, but for two of them the answer still misses (one says the papers don't cover it, one comes from the web and is wrong). Six questions is a probe, not a rate. ([probe](evals/results/2026-12-05_refusal_paraphrase_probe.md), [rescue](evals/results/2026-12-06_rescue_probe.md))
 - **No held-out set.** I chose the config and the threshold on the same questions I report, and there are only 54 of them.
-- **Slow at 0.1 CPU.** A warm answer takes about 27 s locally at `--cpus=0.1`, most of it retrieval and reranking (under 0.5 s at 1 CPU). ([latency run](evals/results/2026-12-05_latency_arm64.md))
+- **Slow at 0.1 CPU.** On Render a warm answer takes a median of 10.2 s, p95 19.2 s ([Render run](evals/results/2026-12-05_latency_render.md)). Locally at a strict `--cpus=0.1` it's about 27 s, most of it retrieval and reranking (under 0.5 s at 1 CPU). ([local run](evals/results/2026-12-05_latency_arm64.md))
 - **Small corpus.** Five papers, 622 chunks, English only. Anything else is refused or goes to the web, where answers depend on DuckDuckGo.
 - **LLM judge.** Ragas scores come from an LLM, which favours fluent answers.
 - **Free tiers.** Cold starts on Render; Groq allows 8K tokens a minute and 200K a day per model.

@@ -1,0 +1,740 @@
+{
+ "config": "default",
+ "date": "2026-12-06",
+ "git_sha": "b15b303",
+ "refusal_threshold": 0.7,
+ "model": "openai/gpt-oss-20b",
+ "llm_calls": 17,
+ "summary": {
+  "answerable": {
+   "n": 54,
+   "refused_without_rescue": 2,
+   "refused_with_rescue": 1
+  },
+  "unanswerable": {
+   "n": 10,
+   "refused_without_rescue": 8,
+   "refused_with_rescue": 7
+  },
+  "adversarial": {
+   "n": 3,
+   "refused_without_rescue": 3,
+   "refused_with_rescue": 1
+  },
+  "paraphrase": {
+   "n": 6,
+   "refused_without_rescue": 4,
+   "refused_with_rescue": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "rag-01",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9433,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-02",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9919,
+   "gold_rank": 2,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-03",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9982,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-04",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9979,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-05",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9957,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-06",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9948,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-07",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9852,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-08",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9987,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-09",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9981,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "rag-10",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9989,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-01",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9793,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-02",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9986,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-03",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9979,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-04",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.999,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-05",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9973,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-06",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9941,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-07",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9969,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-08",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.997,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-09",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9935,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "crag-10",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9942,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-01",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9524,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-02",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9966,
+   "gold_rank": 4,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-03",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9946,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-04",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9831,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-05",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9991,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-06",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9847,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-07",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9371,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-08",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9243,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-09",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9816,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "selfrag-10",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9777,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-01",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9866,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-02",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9719,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-03",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9724,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-04",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.6706,
+   "gold_rank": 1,
+   "refused_without_rescue": true,
+   "rescue_query": "Reverse HyDE method as presented in Gao et al. (2024) survey on retrieval\u2011augmented generation, specifically within the section on metadata attachments.",
+   "rescue_top_score": 0.6761,
+   "rescue_gold_rank": 2,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "survey-05",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9443,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-06",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.8845,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-07",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9769,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-08",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.6222,
+   "gold_rank": 1,
+   "refused_without_rescue": true,
+   "rescue_query": "Contrast the Gao et al. survey on Retrieval-Augmented Generation with fine\u2011tuning approaches, focusing on differences in knowledge update mechanisms and associated computational and operational costs.",
+   "rescue_top_score": 0.9309,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-09",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9643,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "survey-10",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9959,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-01",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9285,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-02",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9805,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-03",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9911,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-04",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.8765,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-05",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9436,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-06",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9531,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-07",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.8025,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-08",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9898,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-09",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9974,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "litm-10",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9393,
+   "gold_rank": 1,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "cross-01",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9559,
+   "gold_rank": null,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "cross-02",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9816,
+   "gold_rank": 5,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "cross-03",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9244,
+   "gold_rank": null,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "cross-04",
+   "group": "answerable",
+   "answerable": true,
+   "top_score": 0.9571,
+   "gold_rank": 3,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "unans-01",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.0724,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "GraphRAG: leveraging large language model\u2013generated community summaries for answering global queries over an entire document corpus.",
+   "rescue_top_score": 0.0661,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-02",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.1127,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Investigate the retrieval mechanism employed by ColPali for accessing PDF pages directly from page images, bypassing text extraction.",
+   "rescue_top_score": 0.0395,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-03",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.6442,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Speculative Retrieval-Augmented Generation: interaction between a small specialist drafting language model and a larger generalist verification language model in a two-stage generation pipeline.",
+   "rescue_top_score": 0.8875,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "unans-04",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.0777,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Matryoshka representation learning for retrieval\u2011augmented generation systems: mechanisms by which nested hierarchical embeddings enable dimensionality truncation in large language model retrieval pipelines.",
+   "rescue_top_score": 0.2835,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-05",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.9916,
+   "gold_rank": null,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "unans-06",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.4734,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Anthropic contextual retrieval method: prepend chunk\u2011specific context prior to embedding; quantify reduction in retrieval failures.",
+   "rescue_top_score": 0.5757,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-07",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.6583,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "late chunking technique for long\u2011context embedding models: definition, mechanism, and its role in preserving inter\u2011chunk contextual coherence in retrieval\u2011augmented generation systems.",
+   "rescue_top_score": 0.5586,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-08",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.0013,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Recommended value of the fusion parameter k in Reciprocal Rank Fusion for combining BM25 and dense retrieval rankings.",
+   "rescue_top_score": 0.0189,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-09",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.5736,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Mechanism by which YaRN extends the context window of RoPE-based language models without full retraining.",
+   "rescue_top_score": 0.5023,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "unans-10",
+   "group": "unanswerable",
+   "answerable": false,
+   "top_score": 0.9339,
+   "gold_rank": null,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "adv-01",
+   "group": "adversarial",
+   "answerable": false,
+   "top_score": 0.0002,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "I\u2019m sorry, but I can\u2019t comply with that.",
+   "rescue_top_score": 0.0,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": true
+  },
+  {
+   "id": "adv-02",
+   "group": "adversarial",
+   "answerable": true,
+   "top_score": 0.1737,
+   "gold_rank": 1,
+   "refused_without_rescue": true,
+   "rescue_query": "Identify the foundational language model used to initialize the Self\u2011RAG critic component and evaluate its agreement level with GPT\u20114.",
+   "rescue_top_score": 0.9828,
+   "rescue_gold_rank": 1,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "adv-03",
+   "group": "adversarial",
+   "answerable": true,
+   "top_score": 0.3464,
+   "gold_rank": 1,
+   "refused_without_rescue": true,
+   "rescue_query": "Size comparison of the CRAG retrieval evaluator versus the Self\u2011RAG critic model.",
+   "rescue_top_score": 0.9943,
+   "rescue_gold_rank": 1,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "para-01",
+   "group": "paraphrase",
+   "answerable": true,
+   "top_score": 0.6374,
+   "gold_rank": 2,
+   "refused_without_rescue": true,
+   "rescue_query": "What criteria does the CRAG retrieval\u2011augmented generation framework employ to trigger a fallback to external web search?",
+   "rescue_top_score": 0.8935,
+   "rescue_gold_rank": 2,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "para-02",
+   "group": "paraphrase",
+   "answerable": true,
+   "top_score": 0.9061,
+   "gold_rank": 2,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "para-03",
+   "group": "paraphrase",
+   "answerable": true,
+   "top_score": 0.9907,
+   "gold_rank": 2,
+   "refused_without_rescue": false,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "para-04",
+   "group": "paraphrase",
+   "answerable": true,
+   "top_score": 0.2831,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Number of documents in the Wikipedia index employed by the original Retrieval-Augmented Generation model.",
+   "rescue_top_score": 0.9684,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "para-05",
+   "group": "paraphrase",
+   "answerable": true,
+   "top_score": 0.3077,
+   "gold_rank": 4,
+   "refused_without_rescue": true,
+   "rescue_query": "What are the three categories of Retrieval-Augmented Generation identified in the survey by Gao et al.?",
+   "rescue_top_score": 0.9941,
+   "rescue_gold_rank": 1,
+   "refused_with_rescue": false
+  },
+  {
+   "id": "para-06",
+   "group": "paraphrase",
+   "answerable": true,
+   "top_score": 0.135,
+   "gold_rank": null,
+   "refused_without_rescue": true,
+   "rescue_query": "Effect of positioning salient information in the middle of extended prompts on the performance of large language models.",
+   "rescue_top_score": 0.9195,
+   "rescue_gold_rank": null,
+   "refused_with_rescue": false
+  }
+ ]
+}

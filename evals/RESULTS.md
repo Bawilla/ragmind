@@ -20,6 +20,7 @@ Golden set: 54 answerable + 10 unanswerable questions (verified items only). A r
 | `hybrid_rerank_400` | 0.68 [0.56, 0.80] | 0.88 [0.80, 0.95] | 0.89 [0.81, 0.96] | 0.82 [0.74, 0.91] | 0.47 [0.41, 0.53] |
 | `hybrid_rerank_section` | 0.76 [0.65, 0.86] | 0.90 [0.82, 0.96] | 0.94 [0.88, 0.98] | 0.88 [0.80, 0.95] | 0.46 [0.40, 0.52] |
 | `hybrid_rerank_800` | 0.81 [0.70, 0.90] | 0.90 [0.82, 0.96] | 0.93 [0.86, 0.98] | 0.90 [0.83, 0.97] | 0.48 [0.43, 0.54] |
+| `default` | 0.82 [0.73, 0.91] | 0.90 [0.82, 0.96] | 0.93 [0.86, 0.98] | 0.91 [0.84, 0.97] | 0.48 [0.43, 0.53] |
 
 ## Generation
 
@@ -29,8 +30,9 @@ free-tier quota, so only some configs have one.
 | Config | faithfulness | answer_relevancy | refused (unanswerable) | refused (answerable) | answers with citations | p50 / p95 latency | tokens in / out | cost per 1k questions |
 |---|---|---|---|---|---|---|---|---|
 | `baseline` | 0.68 [0.57, 0.78] | 0.65 [0.56, 0.74] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.63 [0.50, 0.76] | 4.4 s / 53.9 s | 1865 / 210 | $0.39 |
+| `default` | 0.85 [0.78, 0.92] | 0.78 [0.72, 0.84] | 0.70 [0.40, 1.00] | 0.02 [0.00, 0.06] | 0.77 [0.66, 0.89] | 4.2 s / 55.3 s | 1784 / 202 | $0.38 |
 
-Source files: `2026-12-05_baseline.json`, `2026-12-05_chunk_400_retrieval.json`, `2026-12-05_chunk_1200_retrieval.json`, `2026-12-05_section_800_retrieval.json`, `2026-12-05_hybrid_400_retrieval.json`, `2026-12-05_hybrid_800_retrieval.json`, `2026-12-05_rerank_400_retrieval.json`, `2026-12-05_rerank_800_retrieval.json`, `2026-12-05_hybrid_rerank_400_retrieval.json`, `2026-12-05_hybrid_rerank_section_retrieval.json`, `2026-12-05_hybrid_rerank_800_retrieval.json`
+Source files: `2026-12-05_baseline.json`, `2026-12-05_chunk_400_retrieval.json`, `2026-12-05_chunk_1200_retrieval.json`, `2026-12-05_section_800_retrieval.json`, `2026-12-05_hybrid_400_retrieval.json`, `2026-12-05_hybrid_800_retrieval.json`, `2026-12-05_rerank_400_retrieval.json`, `2026-12-05_rerank_800_retrieval.json`, `2026-12-05_hybrid_rerank_400_retrieval.json`, `2026-12-05_hybrid_rerank_section_retrieval.json`, `2026-12-05_hybrid_rerank_800_retrieval.json`, `2026-12-06_default.json`
 
 ## Ablation
 

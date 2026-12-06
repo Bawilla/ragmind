@@ -8,10 +8,10 @@ substring of its cited page. I have verified them. Because they were written to 
 a failure already found, they have their own type, `paraphrase`, and like the adversarial
 items are kept out of the main metrics, the refusal sweep and the CI gate.
 `run_eval.py` reports them in a separate `summary.paraphrase` block; in
-`2026-12-05_hybrid_rerank_800_retrieval.json` (run at `6f78c34`) that block shows recall@5 0.50
+`2026-12-05_hybrid_rerank_800_retrieval.json` (run at `a055ef4`) that block shows recall@5 0.50
 and MRR 0.29 over the six, with the same top scores as the table below.
 
-Shipped retrieval (`hybrid_rerank_800`, one pair per ONNX run) at `f40a000`'s image, gate at
+Shipped retrieval (`hybrid_rerank_800`, one pair per ONNX run) at `1a6d7f6`'s image, gate at
 `REFUSAL_THRESHOLD=0.70`. "Gold rank" is the position of the first chunk from a gold page in
 the top 5 (— if none).
 

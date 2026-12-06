@@ -2,7 +2,7 @@
  "config": "baseline",
  "description": "Original system: dense top-5 (ONNX MiniLM), recursive chunks 800/100, CRAG batch grading + query rewrite + web fallback",
  "date": "2026-12-05",
- "git_sha": "7eccf45",
+ "git_sha": "5dfae8e",
  "index_version": "b27a7e34e03214da",
  "n_chunks": 622,
  "settings": {

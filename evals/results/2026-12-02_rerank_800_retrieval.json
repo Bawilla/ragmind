@@ -2,7 +2,7 @@
  "config": "rerank_800",
  "description": "Chunks 800/100 + dense top-20 reranked by the ONNX cross-encoder, keep 5",
  "date": "2026-12-02",
- "git_sha": "4fab87c-dirty",
+ "git_sha": "e59ad9d-dirty",
  "index_version": "b27a7e34e03214da",
  "n_chunks": 622,
  "settings": {
