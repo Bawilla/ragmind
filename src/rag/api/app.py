@@ -120,18 +120,18 @@ def _track(question: str, session_id: str, result: PipelineResult, rt: Runtime) 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     global RUNTIME
-    print("\n[Startup] Initialising AgentMind API …")
+    print("\n[Startup] Initialising RagMIND API …")
     if RUNTIME is None:
         RUNTIME = build_runtime(get_settings())
     if RUNTIME.settings.enable_tracking:
         _init_tracking()
     print("[Startup] Ready.\n")
     yield
-    print("[Shutdown] AgentMind API shutting down.")
+    print("[Shutdown] RagMIND API shutting down.")
 
 
 app = FastAPI(
-    title="AgentMind API",
+    title="RagMIND API",
     description="Corrective RAG pipeline exposed as a REST API",
     version="1.0.0",
     lifespan=lifespan,

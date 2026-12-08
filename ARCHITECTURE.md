@@ -1,6 +1,6 @@
 # Architecture
 
-AgentMind answers questions about five RAG research papers with a corrective-RAG
+RagMIND answers questions about five RAG research papers with a corrective-RAG
 (CRAG) pipeline: hybrid retrieval, a cross-encoder reranker, a refusal gate, LLM
 chunk grading with query rewriting and a web fallback, and answers with inline
 citations. It runs in one 512 MB container on Render's free tier.

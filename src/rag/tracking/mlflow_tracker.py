@@ -1,5 +1,5 @@
 """
-AgentMind — rag/tracking/mlflow_tracker.py
+RagMIND — rag/tracking/mlflow_tracker.py
 
 Wraps every /ask request to log experiment data to MLflow.
 Saves to ./mlruns/ directory locally.
@@ -10,12 +10,12 @@ Usage:
     mlflow_tracker.log_ask_run(question, session_id, response)
 """
 
-EXPERIMENT_NAME = "agentmind-rag"
+EXPERIMENT_NAME = "ragmind-rag"
 _initialised = False
 
 
 def init() -> None:
-    """Initialise MLflow with the agentmind-rag experiment."""
+    """Initialise MLflow with the ragmind-rag experiment."""
     global _initialised
     try:
         import mlflow

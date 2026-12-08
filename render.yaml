@@ -2,7 +2,7 @@
 # Create it in the dashboard: New → Blueprint → select this repo.
 services:
   - type: web
-    name: agentmind
+    name: ragmind
     runtime: docker
     plan: free                    # 512 MB RAM, 0.1 CPU; sleeps after 15 min idle
     region: frankfurt

@@ -33,7 +33,7 @@ def main() -> int:
         url = f"https://arxiv.org/pdf/{arxiv_id}"
         for attempt in range(3):
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "agentmind-build/1.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "ragmind-build/1.0"})
                 with urllib.request.urlopen(req, timeout=60) as r, open(dest, "wb") as f:
                     f.write(r.read())
                 print(f"  got   {filename}  ({os.path.getsize(dest) // 1024} KB)")

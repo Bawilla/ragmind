@@ -1,6 +1,6 @@
-# AgentMind: agentic RAG over research papers
+# RagMIND: agentic RAG over research papers
 
-AgentMind answers questions about five RAG papers: the original RAG paper, CRAG, Self-RAG, the Gao et al. survey and *Lost in the Middle*. I built it to learn what actually moves retrieval quality, so every design choice below comes with a measurement.
+RagMIND answers questions about five RAG papers: the original RAG paper, CRAG, Self-RAG, the Gao et al. survey and *Lost in the Middle*. I built it to learn what actually moves retrieval quality, so every design choice below comes with a measurement.
 
 - Hybrid retrieval (BM25 + dense, fused), then an ONNX cross-encoder rerank.
 - A corrective loop: an LLM grades the chunks, and weak results trigger a query rewrite or a web search.
@@ -11,7 +11,7 @@ AgentMind answers questions about five RAG papers: the original RAG paper, CRAG,
 
 > It's on Render's free tier: the first request after 15 idle minutes takes about a minute to wake it up, and Groq's rate limits slow things down when it's busy.
 
-![AgentMind answering "What problem does Corrective RAG solve?" with inline citations and the pipeline trace](docs/demo.gif)
+![RagMIND answering "What problem does Corrective RAG solve?" with inline citations and the pipeline trace](docs/demo.gif)
 
 *Recorded locally (512 MB, no CPU cap) with `scripts/record_demo.py`. At Render's 0.1 CPU it's much slower: see [Known limitations](#known-limitations).*
 
@@ -141,14 +141,14 @@ Before refusing, though, the pipeline rewrites the question once in the papers' 
 ## Quickstart
 
 ```bash
-git clone https://github.com/Bawilla/agentmind.git
-cd agentmind
+git clone https://github.com/Bawilla/RagMIND.git
+cd RagMIND
 cp .env.example .env          # then set GROQ_API_KEY (free key: https://console.groq.com/keys)
 make docker-build docker-run  # or: docker compose up --build
 # open http://localhost:10000
 ```
 
-Without `make` (e.g. on plain Windows): `docker build -t agentmind .` then `docker run --rm -p 10000:10000 --memory=512m --env-file .env agentmind`. The build downloads the papers from arXiv and the two ONNX models, and builds the index into the image.
+Without `make` (e.g. on plain Windows): `docker build -t ragmind .` then `docker run --rm -p 10000:10000 --memory=512m --env-file .env ragmind`. The build downloads the papers from arXiv and the two ONNX models, and builds the index into the image.
 
 Local development without Docker:
 

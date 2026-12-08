@@ -1,5 +1,5 @@
 """
-AgentMind — rag/monitoring/dashboard.py
+RagMIND — rag/monitoring/dashboard.py
 
 Terminal summary of query activity from monitoring/query_log.jsonl.
 
@@ -119,7 +119,7 @@ def main() -> None:
     # ── Print summary ────────────────────────────────────────────────────────
     sep = "─" * 50
     print(f"\n{sep}")
-    print("  AgentMind Monitoring Dashboard")
+    print("  RagMIND Monitoring Dashboard")
     print(sep)
     print(f"  Total queries (all time) : {len(records)}")
     print(f"  Total queries (today)    : {len(today_records)}")

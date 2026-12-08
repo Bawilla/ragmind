@@ -115,11 +115,11 @@ def request_trace(
         "chunk_size": settings.chunk_size,
     }
     with trace(
-        name=f"agentmind {endpoint}",
+        name=f"ragmind {endpoint}",
         run_type="chain",
         inputs={"question": question},
         metadata=metadata,
-        tags=["agentmind", endpoint],
+        tags=["ragmind", endpoint],
     ) as run:
         yield run
 
