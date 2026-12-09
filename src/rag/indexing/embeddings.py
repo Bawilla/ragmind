@@ -1,5 +1,5 @@
 """
-AgentMind — embeddings.py
+RagMIND — embeddings.py
 
 all-MiniLM-L6-v2 sentence embeddings without PyTorch.
 

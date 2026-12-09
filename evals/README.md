@@ -1,6 +1,6 @@
 # evals/
 
-Evaluation harness for AgentMind. Every number in the project README comes from
+Evaluation harness for RagMIND. Every number in the project README comes from
 a results file in `evals/results/`.
 
 ## Golden set — `golden.jsonl`

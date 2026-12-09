@@ -1,4 +1,4 @@
-# AgentMind — docker-compose
+# RagMIND — docker-compose
 #
 # Runs the same image Render deploys (papers, ONNX model and index are baked in
 # at build time), capped at Render free's 512 MB.
@@ -8,12 +8,12 @@
 #   open http://localhost:10000
 
 services:
-  agentmind:
+  ragmind:
     build:
       context: .
       dockerfile: Dockerfile
-    image: agentmind:latest
-    container_name: agentmind_api
+    image: ragmind:latest
+    container_name: ragmind_api
     ports:
       - "10000:10000"
     env_file:

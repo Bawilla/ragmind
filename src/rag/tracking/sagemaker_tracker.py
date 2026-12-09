@@ -1,5 +1,5 @@
 """
-AgentMind — rag/tracking/sagemaker_tracker.py
+RagMIND — rag/tracking/sagemaker_tracker.py
 
 Logs each /ask request as a SageMaker Experiment trial so all production
 runs are visible in AWS SageMaker Studio.
@@ -20,7 +20,7 @@ import uuid as _uuid
 
 # Constants imported from api.py — referenced by name to avoid circular imports
 # at module level. They are resolved at call time.
-EXPERIMENT_NAME = "agentmind-production"
+EXPERIMENT_NAME = "ragmind-production"
 
 _lock = threading.Lock()  # guards _initialised / _sm_available writes
 _initialised = False

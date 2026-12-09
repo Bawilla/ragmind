@@ -134,13 +134,13 @@ def test_upload_disabled_by_default(client_factory):
 
 def test_demo_page(client_factory):
     r = client_factory([]).get("/")
-    assert r.status_code == 200 and "AgentMind" in r.text
+    assert r.status_code == 200 and "RagMIND" in r.text
 
 
 def test_root_shim_exposes_app():
     import api
 
-    assert api.app.title == "AgentMind API"
+    assert api.app.title == "RagMIND API"
 
 
 def test_identical_question_is_served_from_cache(client_factory, capsys):

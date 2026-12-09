@@ -1,6 +1,6 @@
-# AgentMind — common tasks. Needs GNU make (Linux/macOS, or Git Bash/WSL on Windows).
+# RagMIND — common tasks. Needs GNU make (Linux/macOS, or Git Bash/WSL on Windows).
 PYTHON ?= python
-IMAGE  ?= agentmind
+IMAGE  ?= ragmind
 PORT   ?= 10000
 CONFIG ?= baseline
 EVAL_PYTHON ?= $(PYTHON)  # the eval venv (see requirements-eval.txt)

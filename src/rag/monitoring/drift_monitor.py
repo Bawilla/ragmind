@@ -1,5 +1,5 @@
 """
-AgentMind — rag/monitoring/drift_monitor.py
+RagMIND — rag/monitoring/drift_monitor.py
 
 Records every /ask request to a rolling JSONL log and runs an Evidently
 data-drift check every TRIGGER_EVERY queries.

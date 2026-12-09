@@ -1,4 +1,4 @@
-# Papers indexed by AgentMind — downloaded from arXiv at build time.
+# Papers indexed by RagMIND — downloaded from arXiv at build time.
 # PDFs are gitignored, so this list is the source of truth.
 # Format: <arXiv id>  <file name in papers/>
 2005.11401  rag_original.pdf         # Lewis et al. 2020 — Retrieval-Augmented Generation

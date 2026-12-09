@@ -1,6 +1,6 @@
 name: Deploy to AWS ECS (manual)
 
-# Kept for reference: this is the pipeline that ran AgentMind on ECS Fargate.
+# Kept for reference: this is the pipeline that ran this project (then called AgentMind) on ECS Fargate.
 # It now runs only when triggered by hand (Actions tab → Run workflow), since
 # the live demo moved to Hugging Face Spaces (see deploy-hf.yml).
 on:

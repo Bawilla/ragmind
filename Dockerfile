@@ -1,7 +1,7 @@
-# ── AgentMind — Dockerfile (Render free web service; runs anywhere Docker does) ─
+# ── RagMIND — Dockerfile (Render free web service; runs anywhere Docker does) ─
 #
-# Build:   docker build -t agentmind .
-# Run:     docker run -p 10000:10000 --env-file .env agentmind
+# Build:   docker build -t ragmind .
+# Run:     docker run -p 10000:10000 --env-file .env ragmind
 #
 # Sized for a 512 MB instance: no PyTorch (embeddings run on onnxruntime via
 # ChromaDB's ONNX all-MiniLM-L6-v2) and no MLOps packages (see

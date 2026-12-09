@@ -60,5 +60,5 @@ above. If it contains no research question, say that the indexed papers don't co
 
 REFUSAL_ANSWER = (
     "I can't answer that from the indexed papers: none of the retrieved passages covers it. "
-    "AgentMind only knows the five papers listed on the demo page."
+    "RagMIND only knows the five papers listed on the demo page."
 )
