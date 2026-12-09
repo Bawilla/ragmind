@@ -18,7 +18,7 @@ where = ["src"]
 
 [project.urls]
 Repository = "https://github.com/Bawilla/RagMIND"
-Demo = "https://agentmind-h2h5.onrender.com"
+Demo = "https://ragmind-j4pi.onrender.com"
 
 # ── Ruff: lint + format ──────────────────────────────────────────────────────
 [tool.ruff]

@@ -7,7 +7,7 @@ RagMIND answers questions about five RAG papers: the original RAG paper, CRAG, S
 - Answers cite their pages inline, and questions the papers don't cover get refused.
 - Runs in one 512 MB container on Render's free tier.
 
-**Live demo:** https://agentmind-h2h5.onrender.com · interactive API docs at [`/docs`](https://agentmind-h2h5.onrender.com/docs)
+**Live demo:** https://ragmind-j4pi.onrender.com · interactive API docs at [`/docs`](https://ragmind-j4pi.onrender.com/docs)
 
 > It's on Render's free tier: the first request after 15 idle minutes takes about a minute to wake it up, and Groq's rate limits slow things down when it's busy.
 
@@ -189,7 +189,7 @@ requirements.txt (runtime) · requirements-dev.txt · requirements-eval.txt · r
 | `POST` | `/upload` | Adds a PDF to the index. Only when `ENABLE_UPLOAD=true`; off on the demo |
 
 ```bash
-curl -X POST https://agentmind-h2h5.onrender.com/ask \
+curl -X POST https://ragmind-j4pi.onrender.com/ask \
   -H "Content-Type: application/json" \
   -d '{"question": "How does CRAG decide when to search the web?"}'
 ```
