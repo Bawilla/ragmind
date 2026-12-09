@@ -1,0 +1,244 @@
+{
+ "date": "2026-12-09",
+ "url": "https://ragmind.jamson.dev",
+ "host": {
+  "provider": "AWS EC2",
+  "region": "eu-north-1",
+  "instance_type": "t3.micro",
+  "cpu_credits": "standard",
+  "container_limits": "--memory=512m --memory-swap=512m",
+  "commit": "4ad9f3f"
+ },
+ "back_to_back": {
+  "questions": "same 10 as 2026-12-05_latency_render.md",
+  "url": "https://ragmind.jamson.dev",
+  "summary": {
+   "n_ok": 10,
+   "n_err": 0,
+   "first_server_ms": 3794.4,
+   "first_client_ms": 4319.2,
+   "warm_p50_ms": 9257.9,
+   "warm_p95_ms": 21674.5,
+   "warm_max_ms": 23854.5,
+   "client_minus_server_ms_median": 304.2
+  },
+  "rows": [
+   {
+    "i": 0,
+    "question": "In the original RAG paper by Lewis et al., which Wikipedia dump is used as the non-parametric knowledge source, and how is it split into documents?",
+    "client_ms": 4319.2,
+    "server_ms": 3794.4,
+    "refused": false,
+    "n_citations": 2,
+    "web": true,
+    "cached": null
+   },
+   {
+    "i": 1,
+    "question": "How can RAG's knowledge be updated without retraining, and what experiment demonstrates this?",
+    "client_ms": 2994.8,
+    "server_ms": 2701.7,
+    "refused": false,
+    "n_citations": 1,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 2,
+    "question": "In CRAG, what upper and lower confidence thresholds were used to trigger the retrieval actions on PopQA?",
+    "client_ms": 2928.6,
+    "server_ms": 2640.2,
+    "refused": false,
+    "n_citations": 1,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 3,
+    "question": "How does CRAG's decompose-then-recompose knowledge refinement work?",
+    "client_ms": 7101.3,
+    "server_ms": 6805.3,
+    "refused": false,
+    "n_citations": 3,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 4,
+    "question": "In Self-RAG's default inference settings, what retrieval threshold is used, and why is it different for ALCE?",
+    "client_ms": 9604.3,
+    "server_ms": 9257.9,
+    "refused": false,
+    "n_citations": 1,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 5,
+    "question": "How does Self-RAG let users customize model behavior at inference time without retraining?",
+    "client_ms": 24166.9,
+    "server_ms": 23854.5,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 6,
+    "question": "According to the RAG survey by Gao et al., what are the three quality scores emphasized in contemporary RAG evaluation?",
+    "client_ms": 18430.8,
+    "server_ms": 18090.6,
+    "refused": false,
+    "n_citations": 1,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 7,
+    "question": "Why does the Gao et al. RAG survey argue that retrieved content should be further processed rather than fed directly to the LLM in full?",
+    "client_ms": 9244.9,
+    "server_ms": 8958.2,
+    "refused": false,
+    "n_citations": 4,
+    "web": true,
+    "cached": null
+   },
+   {
+    "i": 8,
+    "question": "In the 'Lost in the Middle' paper, how many NaturalQuestions-Open queries are used for the multi-document QA task, and how large are the Wikipedia passages used as documents?",
+    "client_ms": 18801.8,
+    "server_ms": 18390.7,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 9,
+    "question": "In the 'Lost in the Middle' paper, what motivates query-aware contextualization for decoder-only models?",
+    "client_ms": 18698.2,
+    "server_ms": 18404.6,
+    "refused": false,
+    "n_citations": 2,
+    "web": true,
+    "cached": null
+   }
+  ]
+ },
+ "spaced_20s": {
+  "questions": "10 other answerable golden items (every 5th, offset 2)",
+  "url": "https://ragmind.jamson.dev",
+  "summary": {
+   "n_ok": 10,
+   "n_err": 0,
+   "first_server_ms": 2906.5,
+   "first_client_ms": 3281.4,
+   "warm_p50_ms": 2906.2,
+   "warm_p95_ms": 3835.1,
+   "warm_max_ms": 3967.7,
+   "client_minus_server_ms_median": 331.2
+  },
+  "rows": [
+   {
+    "i": 0,
+    "question": "On FEVER, how often do the documents retrieved by RAG match the gold evidence articles?",
+    "client_ms": 3281.4,
+    "server_ms": 2906.5,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 1,
+    "question": "What is the difference between RAG-Sequence and RAG-Token in how they use retrieved documents?",
+    "client_ms": 3696.8,
+    "server_ms": 3326.8,
+    "refused": false,
+    "n_citations": 3,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 2,
+    "question": "How large is CRAG's retrieval evaluator compared with the critic model used in Self-RAG?",
+    "client_ms": 2903.0,
+    "server_ms": 2608.4,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 3,
+    "question": "How accurately does CRAG's T5-based retrieval evaluator judge retrieval quality on PopQA compared with prompting ChatGPT?",
+    "client_ms": 3941.3,
+    "server_ms": 3636.1,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 4,
+    "question": "What base model is the Self-RAG critic initialized from, and how well does it agree with GPT-4?",
+    "client_ms": 3461.0,
+    "server_ms": 2906.2,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 5,
+    "question": "How does Self-RAG's use of critique differ from RLHF in terms of training cost and purpose?",
+    "client_ms": 2328.8,
+    "server_ms": 2033.4,
+    "refused": false,
+    "n_citations": 3,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 6,
+    "question": "According to the RAG survey by Gao et al., how many tasks and datasets do the MTEB and C-MTEB leaderboards cover for evaluating embedding models?",
+    "client_ms": 2783.3,
+    "server_ms": 2447.2,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 7,
+    "question": "How does the Gao et al. RAG survey contrast RAG with fine-tuning in terms of knowledge updates and costs?",
+    "client_ms": 3244.8,
+    "server_ms": 2955.4,
+    "refused": false,
+    "n_citations": 0,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 8,
+    "question": "In the 'Lost in the Middle' paper, what input context sizes were used for the synthetic key-value retrieval experiments?",
+    "client_ms": 3099.9,
+    "server_ms": 2758.7,
+    "refused": false,
+    "n_citations": 1,
+    "web": false,
+    "cached": null
+   },
+   {
+    "i": 9,
+    "question": "In the 'Lost in the Middle' paper, how does MPT-30B-Instruct compare with its base model MPT-30B on multi-document QA?",
+    "client_ms": 4293.9,
+    "server_ms": 3967.7,
+    "refused": false,
+    "n_citations": 2,
+    "web": false,
+    "cached": null
+   }
+  ]
+ }
+}
