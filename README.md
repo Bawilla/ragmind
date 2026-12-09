@@ -216,10 +216,11 @@ curl -X POST https://ragmind.jamson.dev/ask \
 push / PR ──► lint (ruff) ──► test (mypy + pytest) ──► eval-gate (retrieval eval, no LLM)
                                                       │ all checks pass on main
                                                       ▼
+                               EC2:    deploy-ec2.yml ──► SSM Run Command ──► deploy.sh ──► health check
                                Render: docker build ──► deploy (render.yaml, autoDeployTrigger: checksPass)
 ```
 
-- **EC2 (live).** [`deploy/ec2/user-data.sh`](deploy/ec2/user-data.sh) sets up the server on first boot: Docker, the app container (`--memory=512m`, same as Render) and Caddy for HTTPS. It also installs `/opt/ragmind/deploy.sh`, which pulls `main`, rebuilds and restarts; it runs through SSM Run Command, so the server has no SSH port. The Groq key lives in SSM Parameter Store, and an AWS Budget alerts at $5 a month. EC2 doesn't redeploy on merge yet; Render still does.
+- **EC2 (live).** [`deploy/ec2/user-data.sh`](deploy/ec2/user-data.sh) sets up the server on first boot: Docker, the app container (`--memory=512m`, same as Render) and Caddy for HTTPS. It also installs `/opt/ragmind/deploy.sh`, which pulls `main`, rebuilds and restarts; it runs through SSM Run Command, so the server has no SSH port. The Groq key lives in SSM Parameter Store, and an AWS Budget alerts at $5 a month. `deploy-ec2.yml` runs it after CI passes on `main`, using short-lived OIDC credentials for a role that can only run commands on that instance, then checks the public `/health`. No AWS keys are stored in GitHub.
 
 - **`ci.yml`, eval gate.**
   - Builds the index, cached by `index_version`.
