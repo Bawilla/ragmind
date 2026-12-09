@@ -121,7 +121,9 @@ Measured with `docker run --memory=512m`: see the README for the current peak.
   - mypy and pytest (LLM mocked)
   - a retrieval eval gate, with no LLM calls, that fails if recall@5 or MRR on
     verified golden items drops below `evals/thresholds.json`
-- Render deploys `main` once the checks pass. EC2 updates by running
-  `/opt/ragmind/deploy.sh` (from `deploy/ec2/user-data.sh`) through SSM Run Command.
+- Once the checks pass on `main`, `deploy-ec2.yml` runs `/opt/ragmind/deploy.sh`
+  (from `deploy/ec2/user-data.sh`) on the EC2 instance through SSM Run Command, using
+  GitHub OIDC credentials for a role limited to that instance, then checks `/health`.
+  Render deploys the same commit on its own as the fallback.
 - A weekly or manual workflow runs the full eval and needs a `GROQ_API_KEY` repo
   secret.

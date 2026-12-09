@@ -1,0 +1,67 @@
+name: Deploy to EC2
+
+# Redeploys ragmind.jamson.dev after CI passes on main: runs /opt/ragmind/deploy.sh on
+# the EC2 instance through SSM Run Command (no SSH), then checks the public health URL.
+# AWS access is short-lived OIDC credentials for a role that can only run commands on
+# this one instance; no AWS keys are stored in GitHub. Render redeploys on its own.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC token for AWS
+  contents: read
+
+concurrency:
+  group: deploy-ec2
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_ROLE_ARN: arn:aws:iam::236087863584:role/ragmind-github-deploy
+  INSTANCE_ID: i-06f7cfa6a6c5e99e4
+  PUBLIC_URL: https://ragmind.jamson.dev
+
+jobs:
+  deploy:
+    name: Redeploy on EC2
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Run deploy.sh via SSM
+        run: |
+          CID=$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${GITHUB_SHA::7}" \
+            --parameters 'commands=["/opt/ragmind/deploy.sh && tail -n 4 /var/log/ragmind-deploy.log"],executionTimeout=["2400"]' \
+            --query Command.CommandId --output text)
+          echo "command $CID"
+          while :; do
+            sleep 15
+            STATUS=$(aws ssm get-command-invocation --command-id "$CID" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending|InProgress|Delayed) continue ;; esac
+            break
+          done
+          aws ssm get-command-invocation --command-id "$CID" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+          echo "status: $STATUS"
+          [ "$STATUS" = "Success" ]
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS -m 10 "$PUBLIC_URL/health"; then echo; echo "healthy"; exit 0; fi
+            sleep 10
+          done
+          echo "health check failed after 4 minutes"; exit 1
