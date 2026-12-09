@@ -5,15 +5,15 @@ RagMIND answers questions about five RAG papers: the original RAG paper, CRAG, S
 - Hybrid retrieval (BM25 + dense, fused), then an ONNX cross-encoder rerank.
 - A corrective loop: an LLM grades the chunks, and weak results trigger a query rewrite or a web search.
 - Answers cite their pages inline, and questions the papers don't cover get refused.
-- Runs in one 512 MB container on Render's free tier.
+- Runs in one 512 MB container: on an AWS EC2 t3.micro behind Caddy (HTTPS), with Render's free tier as a fallback.
 
 **Live demo:** https://ragmind.jamson.dev · interactive API docs at [`/docs`](https://ragmind.jamson.dev/docs)
 
-> It's on Render's free tier: the first request after 15 idle minutes takes about a minute to wake it up, and Groq's rate limits slow things down when it's busy.
+> A typical answer takes about 3 s. Groq's free-tier rate limit slows things down when several questions arrive within a minute.
 
 ![RagMIND answering "What problem does Corrective RAG solve?" with inline citations and the pipeline trace](docs/demo.gif)
 
-*Recorded locally (512 MB, no CPU cap) with `scripts/record_demo.py`. At Render's 0.1 CPU it's much slower: see [Known limitations](#known-limitations).*
+*Recorded locally (512 MB, no CPU cap) with `scripts/record_demo.py`.*
 
 ## Architecture
 
@@ -127,16 +127,16 @@ Before refusing, though, the pipeline rewrites the question once in the papers' 
 - **800-token chunks.** Smaller chunks looked slightly better with dense retrieval alone, but not significantly. With the full stack 800 beat 400 on MRR, and it gives the LLM more context per citation. A section-aware splitter tied, so I kept the simpler one.
 - **One grading call, not five.** All 5 chunks are graded in a single Groq call (with a per-chunk fallback if parsing fails), so a typical question costs 2 LLM calls.
 - **CRAG over plain RAG.** Checking the chunks before answering costs an extra LLM call, but lets the system rewrite the query or go to the web instead of answering from junk. Web citations are labelled as such.
-- **Render, not Hugging Face Spaces.** HF Docker Spaces now need a paid plan for CPU. Render runs the same image for free; the price is the cold start.
+- **EC2, with Render as the fallback.** Render's free tier runs the image for nothing, but at 0.1 CPU an answer took a median of 10.2 s and the service sleeps when idle. The same image on an EC2 t3.micro answers in a median of 2.9 s with no cold start ([EC2 run](evals/results/2026-12-09_latency_ec2.md)), paid from AWS free-plan credits. Because the app still fits Render's 512 MB, switching back is one DNS change. (HF Docker Spaces now need a paid plan for CPU, so they were out.)
 
 ## Known limitations
 
 - **Casual questions lean on a rewrite.** The golden questions are worded like the papers. On six casually phrased questions the papers do answer (e.g. "How does CRAG decide when to fall back to web search?"), the plain gate refused 4 of 6 and recall@5 fell to 0.50. My guess is the LLM-drafted golden set shares too much vocabulary with the papers, which flatters BM25. The rescue rewrite now gets all six past the gate, but for two of them the answer still misses (one says the papers don't cover it, one comes from the web and is wrong). Six questions is a probe, not a rate. ([probe](evals/results/2026-12-05_refusal_paraphrase_probe.md), [rescue](evals/results/2026-12-06_rescue_probe.md))
 - **No held-out set.** I chose the config and the threshold on the same questions I report, and there are only 54 of them.
-- **Slow at 0.1 CPU.** On Render a warm answer takes a median of 10.2 s, p95 19.2 s ([Render run](evals/results/2026-12-05_latency_render.md)). Locally at a strict `--cpus=0.1` it's about 27 s, most of it retrieval and reranking (under 0.5 s at 1 CPU). ([local run](evals/results/2026-12-05_latency_arm64.md))
+- **Groq's free tier sets the pace under load.** On EC2, questions spaced like separate visitors take a median of 2.9 s (p95 3.8 s). Ten sent back to back hit Groq's 8K tokens-a-minute limit and the median rose to 9.3 s ([EC2 run](evals/results/2026-12-09_latency_ec2.md)). On Render's 0.1 CPU it was 10.2 s even before that ([Render run](evals/results/2026-12-05_latency_render.md)).
 - **Small corpus.** Five papers, 622 chunks, English only. Anything else is refused or goes to the web, where answers depend on DuckDuckGo.
 - **LLM judge.** Ragas scores come from an LLM, which favours fluent answers.
-- **Free tiers.** Cold starts on Render; Groq allows 8K tokens a minute and 200K a day per model.
+- **Free tiers.** The EC2 server runs on AWS free-plan credits until mid-2027; Groq allows 8K tokens a minute and 200K a day per model.
 
 ## Quickstart
 
@@ -219,6 +219,8 @@ push / PR ──► lint (ruff) ──► test (mypy + pytest) ──► eval-ga
                                Render: docker build ──► deploy (render.yaml, autoDeployTrigger: checksPass)
 ```
 
+- **EC2 (live).** [`deploy/ec2/user-data.sh`](deploy/ec2/user-data.sh) sets up the server on first boot: Docker, the app container (`--memory=512m`, same as Render) and Caddy for HTTPS. It also installs `/opt/ragmind/deploy.sh`, which pulls `main`, rebuilds and restarts; it runs through SSM Run Command, so the server has no SSH port. The Groq key lives in SSM Parameter Store, and an AWS Budget alerts at $5 a month. EC2 doesn't redeploy on merge yet; Render still does.
+
 - **`ci.yml`, eval gate.**
   - Builds the index, cached by `index_version`.
   - Runs `run_eval.py --retrieval-only` on *verified* golden items.
@@ -228,7 +230,7 @@ push / PR ──► lint (ruff) ──► test (mypy + pytest) ──► eval-ga
 
 ## Monitoring
 
-- **Request logs.** Every request writes one JSON line to stdout, which Render's logs keep. Fields:
+- **Request logs.** Every request writes one JSON line to stdout (`docker logs` on EC2, the log view on Render). Fields:
   - `request_id`, `endpoint`, `config`, `model`
   - `latency_ms`, `tokens_in`, `tokens_out`, `llm_calls`, `cost_usd`
   - `n_chunks`, `top_score`, `refused`, `tool_used`, `n_citations`, `cached`

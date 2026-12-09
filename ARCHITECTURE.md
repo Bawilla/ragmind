@@ -3,7 +3,8 @@
 RagMIND answers questions about five RAG research papers with a corrective-RAG
 (CRAG) pipeline: hybrid retrieval, a cross-encoder reranker, a refusal gate, LLM
 chunk grading with query rewriting and a web fallback, and answers with inline
-citations. It runs in one 512 MB container on Render's free tier.
+citations. It runs in one 512 MB container on an AWS EC2 t3.micro behind Caddy, with
+Render's free tier as a fallback running the same image.
 
 ## Request flow
 
@@ -104,7 +105,7 @@ Measured with `docker run --memory=512m`: see the README for the current peak.
 
 ## Observability
 
-- **Logs.** One JSON line per request on stdout, which Render keeps:
+- **Logs.** One JSON line per request on stdout (`docker logs` on EC2, Render's log view):
   `request_id, endpoint, latency_ms, tokens_in, tokens_out, llm_calls, cost_usd,
   n_chunks, top_score, refused, tool_used, n_citations, cached, model, config`.
 - **Tracing.** LangSmith, only when `LANGCHAIN_TRACING_V2=true` and a key is set.
@@ -120,6 +121,7 @@ Measured with `docker run --memory=512m`: see the README for the current peak.
   - mypy and pytest (LLM mocked)
   - a retrieval eval gate, with no LLM calls, that fails if recall@5 or MRR on
     verified golden items drops below `evals/thresholds.json`
-- Render deploys `main` once the checks pass.
+- Render deploys `main` once the checks pass. EC2 updates by running
+  `/opt/ragmind/deploy.sh` (from `deploy/ec2/user-data.sh`) through SSM Run Command.
 - A weekly or manual workflow runs the full eval and needs a `GROQ_API_KEY` repo
   secret.
