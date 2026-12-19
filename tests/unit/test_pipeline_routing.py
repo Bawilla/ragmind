@@ -22,3 +22,5 @@ def test_tool_used():
     assert tool_used(["relevant"], "") == "retrieval"
     assert tool_used(["relevant"], "web") == "both"
     assert tool_used(["irrelevant"], "web") == "web_search"
+    assert tool_used(["irrelevant"], "") == "none"
+    assert tool_used([], "") == "none"
