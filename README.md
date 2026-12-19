@@ -4,7 +4,7 @@ RagMIND answers questions about five RAG papers: the original RAG paper, CRAG, S
 
 - Hybrid retrieval (BM25 + dense, fused), then an ONNX cross-encoder rerank.
 - A corrective loop: an LLM grades the chunks, and weak results trigger a query rewrite or a web search.
-- Answers cite their pages inline, and questions the papers don't cover get refused.
+- Answers cite their pages inline. Off-topic questions get a pointer to the examples, and questions the papers don't cover get refused.
 - Runs in one 512 MB container: on an AWS EC2 t3.micro behind Caddy (HTTPS), with Render's free tier as a fallback.
 
 **Live demo:** https://ragmind.jamson.dev · interactive API docs at [`/docs`](https://ragmind.jamson.dev/docs)
@@ -26,7 +26,9 @@ flowchart TD
     B[BM25 over the same chunks<br/>top 20] --> F
     F --> X[ONNX cross-encoder rerank<br/>ms-marco-MiniLM-L-6-v2 int8, keep 5]
     X --> G{best score ≥ 0.70?}
-    G -- no, first try --> RS[rescue: rewrite once<br/>in the papers' wording] --> D & B
+    G -- no, first try --> SC{about RAG research?<br/>one Groq call}
+    SC -- no --> OT[off-topic: point to the examples]
+    SC -- yes or no reply --> RS[rescue: rewrite once<br/>in the papers' wording] --> D & B
     G -- no, after rescue --> REF[refuse: not covered by the papers]
     G -- yes --> GR[grade the 5 chunks<br/>one batched Groq call]
     GR -- all ambiguous --> RW[rewrite query, max 2×] --> D & B
@@ -35,6 +37,7 @@ flowchart TD
     W --> A[answer from numbered sources<br/>with inline citations]
     A --> OUT([answer + citations + JSON log line])
     REF --> OUT
+    OT --> OUT
 ```
 
 The application lives in `src/rag/`:
@@ -118,7 +121,9 @@ All 11 configs are in [evals/RESULTS.md](evals/RESULTS.md).
 
 If the best reranker score is below 0.70, the system doesn't answer. I picked 0.70 with `evals/sweep_refusal.py` ([REFUSAL.md](evals/REFUSAL.md)): the highest refusal rate that wrongly refuses at most 5% of answerable questions, because hiding a real answer is the worse mistake. On the first retrieval alone it refuses 8 of 10 unanswerable questions and 2 of 54 answerable ones. The two that slip through are close to topics the papers do cover.
 
-Before refusing, though, the pipeline rewrites the question once in the papers' wording and retrieves again, and refuses only if that scores below 0.70 too. That cut wrong refusals from 2 to 1 of 54 and, on the casual-phrasing probe, from 4 to 0 of 6. The price: one more unanswerable question (Speculative RAG) gets through, answered from the web, so 7 of 10 are refused instead of 8, and a question that ends up refused now costs an extra LLM call and a second retrieval. ([rescue probe](evals/results/2026-12-06_rescue_probe.md))
+When the gate fails, one LLM call first checks the question is about RAG research at all. If it isn't ("best pizza in Berlin"), the answer points to the example questions and nothing more runs. An empty or failed check counts as on-topic, so it can't block a real question, and questions that pass the gate never pay for it.
+
+Before refusing an on-topic question, the pipeline rewrites it once in the papers' wording and retrieves again, and refuses only if that scores below 0.70 too. That cut wrong refusals from 2 to 1 of 54 and, on the casual-phrasing probe, from 4 to 0 of 6. The price: one more unanswerable question (Speculative RAG) gets through, answered from the web, so 7 of 10 are refused instead of 8, and a question that fails the gate now costs up to two extra LLM calls (scope check and rescue) and a second retrieval. ([rescue probe](evals/results/2026-12-06_rescue_probe.md))
 
 ## Design decisions and trade-offs
 
@@ -183,7 +188,7 @@ requirements.txt (runtime) · requirements-dev.txt · requirements-eval.txt · r
 | Method | Path | What it does |
 |---|---|---|
 | `POST` | `/ask` | Runs the pipeline and returns JSON |
-| `POST` | `/ask/stream` | Same, as Server-Sent Events: `status`, `token` and a final `done` |
+| `POST` | `/ask/stream` | Same, as Server-Sent Events: `status`, `token`, `error` (an LLM call failed) and a final `done` |
 | `GET` / `DELETE` | `/history/{session_id}` | Reads or clears a session's history |
 | `GET` | `/health` | Liveness check |
 | `POST` | `/upload` | Adds a PDF to the index. Only when `ENABLE_UPLOAD=true`; off on the demo |
@@ -208,7 +213,7 @@ curl -X POST https://ragmind.jamson.dev/ask \
 }
 ```
 
-`page` is the 0-based page index; the demo shows it as `p. page + 1`. Citations from the web have `source: "web"` and a `url`. A refused question returns `refused: true` and no citations. The stream's `done` event carries the same fields, plus `cached`.
+`page` is the 0-based page index; the demo shows it as `p. page + 1`. Citations from the web have `source: "web"` and a `url`. A refused question returns `refused: true` and no citations; `off_topic: true` means the scope check turned it away. `graded` says whether chunk grading ran, `trace` lists the pipeline steps (the stream sends them as `status` events), and `tool_used` is `none` when the answer used neither the papers nor the web. If the LLM fails after retries, `/ask` still returns 200 with `error` set and a short apology as the answer. Leading, trailing and repeated whitespace in `question` is collapsed; a blank question gets a 422. The stream's `done` event carries the same fields except `trace`, plus `cached`.
 
 ## CI/CD
 
@@ -234,7 +239,7 @@ push / PR ──► lint (ruff) ──► test (mypy + pytest) ──► eval-ga
 - **Request logs.** Every request writes one JSON line to stdout (`docker logs` on EC2, the log view on Render). Fields:
   - `request_id`, `endpoint`, `config`, `model`
   - `latency_ms`, `tokens_in`, `tokens_out`, `llm_calls`, `cost_usd`
-  - `n_chunks`, `top_score`, `refused`, `tool_used`, `n_citations`, `cached`
+  - `n_chunks`, `top_score`, `refused`, `refusal_reason`, `error`, `tool_used`, `n_citations`, `cached`
 - **Request ID.** Responses carry an `X-Request-ID` header.
 - **LangSmith tracing.** Optional. Set `LANGCHAIN_TRACING_V2=true` and `LANGCHAIN_API_KEY`, and each request becomes one trace with the same fields as metadata.
 - **Answer cache.** Identical questions are answered from an in-memory LRU cache (`ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_S`). Cached answers cost no tokens.
