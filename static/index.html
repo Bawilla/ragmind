@@ -40,7 +40,7 @@
   ol#trace { margin: 0; padding-left: 18px; font-family: var(--mono); font-size: .78rem; color: var(--muted); }
   ol#trace li { margin-bottom: 4px; }
   ol#trace li.relevant { color: var(--ok); } ol#trace li.ambiguous { color: var(--warn); }
-  ol#trace li.irrelevant { color: var(--bad); }
+  ol#trace li.irrelevant, ol#trace li.error { color: var(--bad); }
   .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: .82rem; }
   .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
   #answer sup a { color: var(--accent); text-decoration: none; font-size: .75em; padding: 0 1px; }
@@ -57,8 +57,10 @@
 <body>
 <main>
   <h1>RagMIND</h1>
-  <p class="sub">An agentic RAG system over five RAG research papers. It retrieves, grades each chunk,
-    rewrites the query or falls back to web search when the papers aren't enough, then answers.
+  <p class="sub">An agentic RAG system over five RAG research papers. It retrieves and reranks chunks,
+    grades each one, rewrites the query or tops up with a web search when the papers aren't enough,
+    then answers with citations. If nothing in the papers comes close, it checks the question is about
+    RAG research, rephrases it once, and says so when the papers don't cover it.
     <a href="/docs">API docs</a> · <a href="https://github.com/Bawilla/RagMIND">GitHub</a></p>
 
   <form id="f">
@@ -102,6 +104,7 @@ function addTrace(msg) {
   li.textContent = msg;
   const m = msg.match(/: (RELEVANT|AMBIGUOUS|IRRELEVANT)$/);
   if (m) li.className = m[1].toLowerCase();
+  else if (/failed/.test(msg)) li.className = "error";
   trace.appendChild(li);
 }
 
@@ -170,15 +173,22 @@ form.addEventListener("submit", async (e) => {
         if (!line.startsWith("data:")) continue;
         const ev = JSON.parse(line.slice(5));
         if (ev.type === "status") addTrace(ev.message);
+        else if (ev.type === "error") { addTrace(ev.message); answer.textContent = ""; }
         else if (ev.type === "token") answer.textContent += ev.content;
         else if (ev.type === "done") {
-          if (ev.refused) { answer.classList.add("refused"); pill("not covered by the papers"); }
+          if (ev.error) { answer.classList.add("refused"); pill("error"); }
+          else if (ev.off_topic) { answer.classList.add("refused"); pill("off-topic"); }
+          else if (ev.refused) { answer.classList.add("refused"); pill("not covered by the papers"); }
           else renderCitations(answer.textContent, ev.citations || []);
-          if (ev.tool_used !== "retrieval" && !ev.refused) pill("includes web results");
+          if ((ev.tool_used === "web_search" || ev.tool_used === "both") && !ev.refused) {
+            pill("includes web results");
+          }
           pill("tool: " + ev.tool_used);
           pill((ev.latency_ms / 1000).toFixed(1) + " s");
           const g = ev.chunk_grades;
-          pill(`${g.relevant} relevant · ${g.ambiguous} ambiguous · ${g.irrelevant} irrelevant`);
+          const graded = ev.graded ?? (g.relevant + g.ambiguous + g.irrelevant > 0);
+          pill(graded ? `${g.relevant} relevant · ${g.ambiguous} ambiguous · ${g.irrelevant} irrelevant`
+                      : "grading skipped");
 
         }
       }
