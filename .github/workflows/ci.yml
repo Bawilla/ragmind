@@ -47,7 +47,15 @@ jobs:
       - name: Type check (mypy src/)
         run: mypy src
 
+      - name: Cache the ONNX embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma
+          key: chroma-onnx-minilm-v1
+
       - name: Run tests
+        env:
+          RAG_MODEL_TESTS: "1"  # run the real-embedding tests (downloads the model if needed)
         run: python -m pytest tests/ -v
 
   eval-gate:
