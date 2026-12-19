@@ -157,6 +157,10 @@ def _to_response(result: PipelineResult, session_id: str) -> AskResponse:
         latency_ms=result.latency_ms,
         citations=[CitationModel.model_validate(c.to_dict()) for c in result.citations],
         refused=result.refused,
+        off_topic=result.off_topic,
+        graded=result.graded,
+        error=result.error or None,
+        trace=result.trace,
     )
 
 
@@ -176,7 +180,8 @@ def ask(req: AskRequest, response: Response) -> AskResponse:
             result = replace(cached, latency_ms=round((time.perf_counter() - t0) * 1000, 1))
         else:
             try:
-                result = rt.pipeline.run(req.question)
+                # LLM failures come back as a result with ``error`` set, not an exception
+                result = rt.pipeline.run(req.question, fail_soft=True)
             except Exception as exc:
                 log_request(
                     {
@@ -187,7 +192,8 @@ def ask(req: AskRequest, response: Response) -> AskResponse:
                     }
                 )
                 raise HTTPException(status_code=500, detail=str(exc)) from exc
-            cache.put(key, result)
+            if not result.error:
+                cache.put(key, result)
         record = request_record(request_id, "/ask", result, rt.settings, cached=cached is not None)
         finish_trace(run, record, result.answer)
     log_request(record)
@@ -213,6 +219,9 @@ def _done_event(result: PipelineResult, cached: bool) -> dict[str, Any]:
         "latency_ms": result.latency_ms,
         "citations": [c.to_dict() for c in result.citations],
         "refused": result.refused,
+        "off_topic": result.off_topic,
+        "graded": result.graded,
+        "error": result.error or None,
         "cached": cached,
     }
 
@@ -240,7 +249,8 @@ def _stream_events(rt: Runtime, question: str, session_id: str, request_id: str)
             if final is None:  # pragma: no cover - the pipeline always ends with a result
                 return
             result = final
-            cache.put(key, result)
+            if not result.error:
+                cache.put(key, result)
         record = request_record(
             request_id, "/ask/stream", result, rt.settings, cached=cached is not None
         )
@@ -259,7 +269,9 @@ def ask_stream(req: AskRequest) -> StreamingResponse:
     Event types:
       {"type": "status",  "message": "..."}        — pipeline progress
       {"type": "token",   "content": "..."}         — answer token
-      {"type": "done",    "sources": [...], "citations": [...], "refused": ..., ...}
+      {"type": "error",   "message": "..."}         — an LLM call failed; done follows
+      {"type": "done",    "sources": [...], "citations": [...], "refused": ...,
+                          "off_topic": ..., "graded": ..., "error": ..., ...}
     """
     rt = get_runtime()
     session_id = req.session_id or str(uuid.uuid4())

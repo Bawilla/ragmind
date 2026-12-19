@@ -74,6 +74,8 @@ def request_record(
         "n_chunks": len(result.retrieved),
         "top_score": result.top_score,
         "refused": result.refused,
+        "refusal_reason": result.refusal_reason,
+        "error": bool(result.error),
         "tool_used": result.tool_used,
         "n_citations": len(result.citations),
         "cached": cached,

@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+from rag.text import normalize_question
 
 
 class AskRequest(BaseModel):
     question: str
     session_id: str | None = None
+
+    @field_validator("question")
+    @classmethod
+    def _normalize(cls, v: str) -> str:
+        """Strip the ends and collapse inner whitespace; reject blank questions."""
+        v = normalize_question(v)
+        if not v:
+            raise ValueError("question must not be blank")
+        return v
 
 
 class CitationModel(BaseModel):
@@ -28,6 +39,11 @@ class AskResponse(BaseModel):
     latency_ms: float
     citations: list[CitationModel] = []
     refused: bool = False
+    # Added later; older clients can ignore them.
+    off_topic: bool = False  # refused by the scope check (refusal_reason "off_topic")
+    graded: bool = False  # chunk grading ran (chunk_grades is all zeros otherwise)
+    error: str | None = None  # an LLM call failed; answer is a short apology
+    trace: list[str] = []  # the pipeline trace, as /ask/stream sends it in status events
 
 
 class HistoryResponse(BaseModel):
