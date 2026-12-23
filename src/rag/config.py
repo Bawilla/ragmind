@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     llm_max_retries: int = 4  # attempts on HTTP 429 (exponential backoff)
     llm_min_interval_s: float = 0.0  # throttle between LLM calls (evals set this)
     llm_tpm_limit: int = 0  # client-side tokens-per-minute budget (0 = off; Groq free: 8000)
+    # Comma-separated Groq models to use when groq_model hits its daily request cap
+    # (Groq's caps are per model). Empty = no fallback; the Docker image sets one, evals don't.
+    groq_fallback_models: str = ""
 
     # ── Retrieval ────────────────────────────────────────────────────────────
     top_k: int = 5

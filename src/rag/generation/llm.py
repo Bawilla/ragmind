@@ -1,4 +1,11 @@
-"""Groq chat client: text + token usage, 429 backoff and optional throttling."""
+"""Groq chat client: text + token usage, 429 backoff and optional throttling.
+
+Groq's free tier caps each model's requests per day, and the cap is per model, not per
+key. With ``fallbacks`` set, a call that hits the primary model's daily cap is retried on
+the next model, and the exhausted model is skipped for ``daily_limit_retry_s`` (Groq
+refills one request every ~14.4 minutes). Without fallbacks the error propagates, which
+is what the evals need: a quota error must never be scored as an answer.
+"""
 
 from __future__ import annotations
 
@@ -107,6 +114,8 @@ class LLMClient:
         min_interval_s: float = 0.0,
         backoff_base_s: float = 5.0,
         tpm_limit: int = 0,
+        fallbacks: Sequence[LLMClient] = (),
+        daily_limit_retry_s: float = 900.0,
     ) -> None:
         self.chat = chat
         self.model = model
@@ -117,12 +126,29 @@ class LLMClient:
         self._lock = threading.Lock()
         self._last_call = 0.0
         self._window: list[tuple[float, int]] = []  # (time, tokens) of recent calls
+        self.fallbacks = list(fallbacks)
+        self.daily_limit_retry_s = daily_limit_retry_s
+        self._exhausted_until = 0.0  # monotonic time until which the daily cap is assumed hit
 
     @classmethod
     def from_settings(cls, settings: Settings, model: str | None = None) -> LLMClient:
+        """Client for ``model`` (default: ``settings.groq_model``).
+
+        Only the default model gets ``settings.groq_fallback_models``; a client built for
+        an explicit model (the eval judge) never falls back.
+        """
         from langchain_groq import ChatGroq
 
         name = model or settings.groq_model
+        fallbacks = (
+            []
+            if model is not None
+            else [
+                cls.from_settings(settings, model=m.strip())
+                for m in settings.groq_fallback_models.split(",")
+                if m.strip() and m.strip() != name
+            ]
+        )
         # gpt-oss models are reasoning models: hide the reasoning so .stream()
         # yields answer tokens (langchain-groq otherwise streams only
         # reasoning_content), and keep effort low for grading/rewriting.
@@ -138,6 +164,7 @@ class LLMClient:
             settings.llm_max_retries,
             settings.llm_min_interval_s,
             tpm_limit=settings.llm_tpm_limit,
+            fallbacks=fallbacks,
         )
 
     def _throttle(self) -> None:
@@ -163,7 +190,50 @@ class LLMClient:
             with self._lock:
                 self._window.append((time.monotonic(), tokens))
 
+    # ── daily-cap fallback ───────────────────────────────────────────────────
+    def _available(self) -> list[LLMClient]:
+        now = time.monotonic()
+        return [c for c in (self, *self.fallbacks) if c._exhausted_until <= now]
+
+    def _mark_exhausted(self, client: LLMClient) -> None:
+        client._exhausted_until = time.monotonic() + self.daily_limit_retry_s
+        print(f"  [LLM] {client.model}: daily request limit reached — trying the next model")
+
+    def _all_exhausted(self) -> DailyLimitError:
+        names = ", ".join(c.model for c in (self, *self.fallbacks))
+        return DailyLimitError(f"Daily request limit reached for {names}")
+
     def invoke(self, messages: Sequence[BaseMessage], meter: UsageMeter | None = None) -> LLMResult:
+        """One completion. ``LLMResult.model`` names the model that actually answered."""
+        if not self.fallbacks:
+            return self._invoke_one(messages, meter)
+        for client in self._available():
+            try:
+                return client._invoke_one(messages, meter)
+            except DailyLimitError:
+                self._mark_exhausted(client)
+        raise self._all_exhausted()
+
+    def stream(
+        self, messages: Sequence[BaseMessage], meter: UsageMeter | None = None
+    ) -> Iterator[str]:
+        """Yield answer tokens. On a 429, fall back to ``invoke`` (with backoff)."""
+        if not self.fallbacks:
+            yield from self._stream_one(messages, meter)
+            return
+        for client in self._available():
+            try:
+                # The daily-cap 429 arrives before the first token, so nothing is repeated.
+                yield from client._stream_one(messages, meter)
+                return
+            except DailyLimitError:
+                self._mark_exhausted(client)
+        raise self._all_exhausted()
+
+    # ── one model ────────────────────────────────────────────────────────────
+    def _invoke_one(
+        self, messages: Sequence[BaseMessage], meter: UsageMeter | None = None
+    ) -> LLMResult:
         for attempt in range(self.max_retries):
             self._throttle()
             try:
@@ -190,10 +260,9 @@ class LLMClient:
             print(f"  [LLM] Empty reply: output token limit reached ({tout} tokens)")
         return LLMResult(text, tin, tout, self.model, finish)
 
-    def stream(
+    def _stream_one(
         self, messages: Sequence[BaseMessage], meter: UsageMeter | None = None
     ) -> Iterator[str]:
-        """Yield answer tokens. On a 429, fall back to ``invoke`` (with backoff)."""
         self._throttle()
         tin = tout = 0
         try:
@@ -207,7 +276,7 @@ class LLMClient:
                 raise LLMCallError(f"{type(exc).__name__}: {exc}") from exc
             if _is_daily_limit(exc):
                 raise DailyLimitError(str(exc)) from exc
-            result = self.invoke(messages, meter)
+            result = self._invoke_one(messages, meter)
             for word in result.text.split(" "):
                 yield word + " "
             return
