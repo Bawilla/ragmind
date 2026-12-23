@@ -92,3 +92,8 @@ ERROR_ANSWER = (
     "Sorry, the language model didn't respond, so I couldn't finish answering. "
     "Please try again in a minute."
 )
+
+DAILY_LIMIT_ANSWER = (
+    "Sorry, this demo has used up its daily quota of language-model requests, so I can't "
+    "answer right now. The quota refills gradually; please try again later."
+)

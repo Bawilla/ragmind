@@ -180,6 +180,7 @@ form.addEventListener("submit", async (e) => {
           else if (ev.off_topic) { answer.classList.add("refused"); pill("off-topic"); }
           else if (ev.refused) { answer.classList.add("refused"); pill("not covered by the papers"); }
           else renderCitations(answer.textContent, ev.citations || []);
+          if (ev.fallback_model) pill("fallback model: " + ev.fallback_model);
           if ((ev.tool_used === "web_search" || ev.tool_used === "both") && !ev.refused) {
             pill("includes web results");
           }

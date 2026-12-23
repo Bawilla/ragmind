@@ -46,8 +46,14 @@ from rag.generation.citations import (
     number_context,
 )
 from rag.generation.grading import grade_batch
-from rag.generation.llm import LLMCallError, LLMClient, UsageMeter
-from rag.generation.prompts import ANSWER_SYSTEM, ERROR_ANSWER, OFF_TOPIC_ANSWER, REFUSAL_ANSWER
+from rag.generation.llm import DailyLimitError, LLMCallError, LLMClient, UsageMeter
+from rag.generation.prompts import (
+    ANSWER_SYSTEM,
+    DAILY_LIMIT_ANSWER,
+    ERROR_ANSWER,
+    OFF_TOPIC_ANSWER,
+    REFUSAL_ANSWER,
+)
 from rag.generation.scope import ScopeResult, check_scope
 from rag.retrieval.base import RetrievedChunk, Retriever
 from rag.retrieval.rewrite import Rewrite, rescue_query, rewrite_query
@@ -91,6 +97,7 @@ class PipelineResult:
     rescued: bool = False  # the refusal gate's rescue rewrite ran
     off_topic: bool = False  # the scope check turned the question away
     error: str = ""  # an LLM call failed for good; ``answer`` is ERROR_ANSWER
+    fallback_model: str = ""  # set when the primary model's daily cap forced a fallback
     trace: list[str] = field(default_factory=list)
 
     @property
@@ -243,7 +250,22 @@ def after_skipped_rewrite(web_fallback: bool) -> str:
 
 
 def error_line(exc: BaseException) -> str:
+    if isinstance(exc, DailyLimitError):
+        return f"Daily LLM request limit reached — stopping ({exc})"
     return f"LLM call failed after retries — stopping ({exc})"
+
+
+def error_answer(exc: BaseException) -> str:
+    return DAILY_LIMIT_ANSWER if isinstance(exc, DailyLimitError) else ERROR_ANSWER
+
+
+def fallback_used(meter: UsageMeter, primary: str) -> str:
+    """Models other than ``primary`` that answered calls in this request ("" if none)."""
+    return ", ".join(m for m in meter.by_model if m != primary)
+
+
+def fallback_line(primary: str, used: str) -> str:
+    return f"{primary} hit its daily request limit — used {used} instead"
 
 
 # ── Pipeline ─────────────────────────────────────────────────────────────────
@@ -474,6 +496,7 @@ class CragPipeline:
         state = self.initial_state(question)
         last: dict[str, Any] = dict(state)
         error = ""
+        error_text = ""
         try:
             for snapshot in self.graph.stream(state, stream_mode="values"):
                 last = snapshot
@@ -481,11 +504,15 @@ class CragPipeline:
             if not fail_soft:
                 raise
             print(f"\n[Pipeline] {exc!r}")
-            error = str(exc)
+            error, error_text = str(exc), error_answer(exc)
             last = {**last, "trace": [*last["trace"], error_line(exc)]}
+        trace = list(last["trace"])
+        used = fallback_used(last["meter"], self.llm.model)
+        if used:
+            trace.append(fallback_line(self.llm.model, used))
         return PipelineResult(
             question=question,
-            answer=ERROR_ANSWER if error else last["answer"],
+            answer=error_text if error else last["answer"],
             retrieved=last["retrieved"],
             grades=last["grades"],
             web_results=last["web_results"],
@@ -498,7 +525,8 @@ class CragPipeline:
             rescued=last["rescued"],
             off_topic=False if error else last["off_topic"],
             error=error,
-            trace=last["trace"],
+            trace=trace,
+            fallback_model=used,
         )
 
     def stream(self, question: str) -> Iterator[dict[str, Any]]:
@@ -513,6 +541,8 @@ class CragPipeline:
             for event in self._stream_steps(run):
                 if event["type"] == "status":
                     run.trace.append(event["message"])
+                elif event["type"] == "result":
+                    yield from self._fallback_status(run, event["result"])
                 yield event
         except LLMCallError as exc:
             print(f"\n[Pipeline] {exc!r}")
@@ -520,8 +550,21 @@ class CragPipeline:
             run.trace.append(line)
             yield {"type": "error", "message": line}
             # Clients clear any partial answer on "error"; this token replaces it.
-            yield {"type": "token", "content": ERROR_ANSWER}
-            yield run.result(ERROR_ANSWER, error=str(exc))
+            answer = error_answer(exc)
+            yield {"type": "token", "content": answer}
+            final = run.result(answer, error=str(exc))
+            yield from self._fallback_status(run, final["result"])
+            yield final
+
+    def _fallback_status(self, run: _StreamRun, result: PipelineResult) -> Iterator[dict[str, Any]]:
+        """Before the result: a status event when a fallback model answered any call."""
+        used = fallback_used(run.meter, self.llm.model)
+        if used:
+            line = fallback_line(self.llm.model, used)
+            run.trace.append(line)
+            result.trace.append(line)
+            result.fallback_model = used
+            yield {"type": "status", "message": line}
 
     def _stream_steps(self, run: _StreamRun) -> Iterator[dict[str, Any]]:
         def status(message: str) -> dict[str, Any]:
