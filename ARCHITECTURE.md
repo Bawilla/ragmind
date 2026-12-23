@@ -114,6 +114,13 @@ Measured with `docker run --memory=512m`: see the README for the current peak.
   response with `error` set, a trace line and, on the stream, an `error` event before
   `done`; such results aren't cached. The eval harness keeps the exception, so a quota
   failure can't be scored as an answer.
+- **Daily cap fallback.** Groq's free tier caps each model at 100 requests a day, per
+  organization, so the demo, CI and my eval runs share one pool. `GROQ_FALLBACK_MODELS`
+  (set to `qwen/qwen3.8-27b` in the Docker image) lists models to try when `groq_model`
+  hits that cap; the exhausted model is skipped for 15 minutes, then tried again. The
+  trace and a `fallback_model` field say when it happened, and those answers aren't
+  cached. Evals pin it empty: they measure `groq_model` only. When every model is out,
+  the answer says the daily quota is used up instead of "try again in a minute".
 - **Trace.** Every node adds one line (retrieval, the gate decision with its score,
   the scope check, rewrites, each grade, the routing decision with its reason, web
   search). `run()` and `stream()` build identical lines from shared helpers.
