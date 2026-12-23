@@ -23,6 +23,7 @@ ENV HOME=/home/user \
     PYTHONUNBUFFERED=1 \
     ANONYMIZED_TELEMETRY=False \
     PYTHONPATH=/home/user/app/src \
+    GROQ_FALLBACK_MODELS=qwen/qwen3.8-27b \
     PORT=10000
 WORKDIR /home/user/app
 
