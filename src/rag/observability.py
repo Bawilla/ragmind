@@ -49,6 +49,7 @@ def config_fingerprint(settings: Settings) -> str:
         "llm_min_interval_s",
         "llm_tpm_limit",
         "llm_max_retries",
+        "groq_fallback_models",  # fallback answers aren't cached (see api.app)
     }
     dump = {k: v for k, v in settings.model_dump(mode="json").items() if k not in skip}
     return hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest()[:12]
@@ -76,6 +77,7 @@ def request_record(
         "refused": result.refused,
         "refusal_reason": result.refusal_reason,
         "error": bool(result.error),
+        "fallback_model": result.fallback_model or None,
         "tool_used": result.tool_used,
         "n_citations": len(result.citations),
         "cached": cached,

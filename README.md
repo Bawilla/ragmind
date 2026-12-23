@@ -213,7 +213,7 @@ curl -X POST https://ragmind.jamson.dev/ask \
 }
 ```
 
-`page` is the 0-based page index; the demo shows it as `p. page + 1`. Citations from the web have `source: "web"` and a `url`. A refused question returns `refused: true` and no citations; `off_topic: true` means the scope check turned it away. `graded` says whether chunk grading ran, `trace` lists the pipeline steps (the stream sends them as `status` events), and `tool_used` is `none` when the answer used neither the papers nor the web. If the LLM fails after retries, `/ask` still returns 200 with `error` set and a short apology as the answer. Leading, trailing and repeated whitespace in `question` is collapsed; a blank question gets a 422. The stream's `done` event carries the same fields except `trace`, plus `cached`.
+`page` is the 0-based page index; the demo shows it as `p. page + 1`. Citations from the web have `source: "web"` and a `url`. A refused question returns `refused: true` and no citations; `off_topic: true` means the scope check turned it away. `graded` says whether chunk grading ran, `trace` lists the pipeline steps (the stream sends them as `status` events), and `tool_used` is `none` when the answer used neither the papers nor the web. If the LLM fails after retries, `/ask` still returns 200 with `error` set and a short apology as the answer. When `openai/gpt-oss-20b` has used its daily request quota, the deployed app answers with a fallback model (`qwen/qwen3.8-27b`) and names it in `fallback_model`; the eval numbers above don't cover those answers. Leading, trailing and repeated whitespace in `question` is collapsed; a blank question gets a 422. The stream's `done` event carries the same fields except `trace`, plus `cached`.
 
 ## CI/CD
 
@@ -239,7 +239,7 @@ push / PR ──► lint (ruff) ──► test (mypy + pytest) ──► eval-ga
 - **Request logs.** Every request writes one JSON line to stdout (`docker logs` on EC2, the log view on Render). Fields:
   - `request_id`, `endpoint`, `config`, `model`
   - `latency_ms`, `tokens_in`, `tokens_out`, `llm_calls`, `cost_usd`
-  - `n_chunks`, `top_score`, `refused`, `refusal_reason`, `error`, `tool_used`, `n_citations`, `cached`
+  - `n_chunks`, `top_score`, `refused`, `refusal_reason`, `error`, `fallback_model`, `tool_used`, `n_citations`, `cached`
 - **Request ID.** Responses carry an `X-Request-ID` header.
 - **LangSmith tracing.** Optional. Set `LANGCHAIN_TRACING_V2=true` and `LANGCHAIN_API_KEY`, and each request becomes one trace with the same fields as metadata.
 - **Answer cache.** Identical questions are answered from an in-memory LRU cache (`ANSWER_CACHE_SIZE`, `ANSWER_CACHE_TTL_S`). Cached answers cost no tokens.
