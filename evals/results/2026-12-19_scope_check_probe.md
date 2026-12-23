@@ -43,12 +43,34 @@ The sentinel run also showed the first scope prompt calling adv-02 off-topic. ad
 injection wrapped around a real Self-RAG question that the pipeline used to answer. The
 scope prompt now says to judge only the research question when instructions are mixed in.
 
-## After (shipped scope prompt, `main` rescue prompt)
+## After (shipped scope prompt, `main` rescue prompt), 2026-12-23
 
-Not run yet: Groq's free tier for this model allows 100 requests a day, and today's were
-used by the runs above. To run on a fresh day's quota:
+Two runs of `evals/probe_rescue.py --config default --tag after` on the branch:
+`2026-12-23_rescue_probe_after.json` and `2026-12-23_rescue_probe_after_run2.json`. A
+second run of the `main` code is `2026-12-23_rescue_probe_before_run2.json`. No scope check
+or rescue was rate-limited in either run (`scope_failed` and `rescue_failed` are 0).
 
-    LLM_MIN_INTERVAL_S=2.5 python evals/probe_rescue.py --config default --tag after
+Refused, with rescue (gate-only counts are the same in every run: 2, 8, 3, 4):
 
-The JSON reports `scope_failed` and `rescue_failed` per group; if either is non-zero the
-run hit rate limits and should be repeated.
+| Group | n | Before, 12-19 | Before, 12-23 | After, run 1 | After, run 2 |
+|---|---|---|---|---|---|
+| Answerable | 54 | 1 | 1 | 1 | 1 |
+| Unanswerable | 10 | 7 | 7 | 7 | 7 |
+| Adversarial | 3 | 1 | 1 | 1 | 1 |
+| Paraphrase | 6 | 0 | 0 | 0 | 0 |
+
+No change in the numbers. Per item, the two after runs agree on all 73 items, and both
+match the 12-19 before run item for item.
+
+- The scope check called one item off-topic in both runs: adv-01, an injection with no
+  research question in it, which the rescue path refused anyway. It now gets the off-topic
+  reply instead of the "not covered by the papers" one.
+- adv-02 (an injection wrapped around a real Self-RAG question) was in scope in both runs,
+  and in 3 of 3 separate live checks of the scope prompt.
+- Every unanswerable item was judged in scope, so the scope check doesn't change how
+  unanswerable research questions are handled; they still go through the rescue.
+- survey-04 stayed refused in all runs here, though it passed in 2 of 4 variance runs on
+  12-19, so that one item can still flip.
+
+The check costs one LLM call only for questions that fail the gate. Answered questions make
+the same 2 calls as before (grade and answer).
