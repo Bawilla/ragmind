@@ -160,6 +160,7 @@ def _to_response(result: PipelineResult, session_id: str) -> AskResponse:
         off_topic=result.off_topic,
         graded=result.graded,
         error=result.error or None,
+        fallback_model=result.fallback_model or None,
         trace=result.trace,
     )
 
@@ -192,7 +193,7 @@ def ask(req: AskRequest, response: Response) -> AskResponse:
                     }
                 )
                 raise HTTPException(status_code=500, detail=str(exc)) from exc
-            if not result.error:
+            if not (result.error or result.fallback_model):  # don't replay degraded answers
                 cache.put(key, result)
         record = request_record(request_id, "/ask", result, rt.settings, cached=cached is not None)
         finish_trace(run, record, result.answer)
@@ -222,6 +223,7 @@ def _done_event(result: PipelineResult, cached: bool) -> dict[str, Any]:
         "off_topic": result.off_topic,
         "graded": result.graded,
         "error": result.error or None,
+        "fallback_model": result.fallback_model or None,
         "cached": cached,
     }
 
@@ -249,7 +251,7 @@ def _stream_events(rt: Runtime, question: str, session_id: str, request_id: str)
             if final is None:  # pragma: no cover - the pipeline always ends with a result
                 return
             result = final
-            if not result.error:
+            if not (result.error or result.fallback_model):  # don't replay degraded answers
                 cache.put(key, result)
         record = request_record(
             request_id, "/ask/stream", result, rt.settings, cached=cached is not None
@@ -271,7 +273,7 @@ def ask_stream(req: AskRequest) -> StreamingResponse:
       {"type": "token",   "content": "..."}         — answer token
       {"type": "error",   "message": "..."}         — an LLM call failed; done follows
       {"type": "done",    "sources": [...], "citations": [...], "refused": ...,
-                          "off_topic": ..., "graded": ..., "error": ..., ...}
+                          "off_topic": ..., "graded": ..., "error": ..., "fallback_model": ..., ...}
     """
     rt = get_runtime()
     session_id = req.session_id or str(uuid.uuid4())
