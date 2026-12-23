@@ -20,6 +20,7 @@ class LLMResult:
     input_tokens: int = 0
     output_tokens: int = 0
     model: str = ""
+    finish_reason: str = ""
 
 
 @dataclass
@@ -39,7 +40,15 @@ class UsageMeter:
         self.by_model[model] = (i + input_tokens, o + output_tokens)
 
 
-class DailyLimitError(RuntimeError):
+class LLMCallError(RuntimeError):
+    """An LLM call failed for good (retries exhausted or not retryable).
+
+    The original exception is kept as ``__cause__``. The API turns this into a normal
+    response carrying an error message instead of a 500.
+    """
+
+
+class DailyLimitError(LLMCallError):
     """Groq's per-day quota is exhausted; retrying today won't help."""
 
 
@@ -72,6 +81,11 @@ def _is_transient(exc: BaseException) -> bool:
         pass
     status = getattr(exc, "status_code", None)
     return isinstance(status, int) and status >= 500
+
+
+def _finish_reason(msg: Any) -> str:
+    md = getattr(msg, "response_metadata", None)
+    return str(md.get("finish_reason", "") or "") if isinstance(md, dict) else ""
 
 
 def _usage(msg: Any) -> tuple[int, int]:
@@ -160,7 +174,7 @@ class LLMClient:
                     raise DailyLimitError(str(exc)) from exc
                 retryable = _is_rate_limit(exc) or _is_transient(exc)
                 if not retryable or attempt == self.max_retries - 1:
-                    raise
+                    raise LLMCallError(f"{type(exc).__name__}: {exc}") from exc
                 wait = self.backoff_base_s * (2**attempt)
                 kind = "rate limit" if _is_rate_limit(exc) else "transient error"
                 print(f"  [LLM] Groq {kind} — waiting {wait:.0f}s …")
@@ -170,7 +184,11 @@ class LLMClient:
         self._record(tin + tout)
         if meter is not None:
             meter.add(self.model, tin, tout)
-        return LLMResult(text, tin, tout, self.model)
+        finish = _finish_reason(msg)
+        if not text and finish == "length":
+            # Reasoning models can spend the whole output budget before writing any text.
+            print(f"  [LLM] Empty reply: output token limit reached ({tout} tokens)")
+        return LLMResult(text, tin, tout, self.model, finish)
 
     def stream(
         self, messages: Sequence[BaseMessage], meter: UsageMeter | None = None
@@ -186,7 +204,7 @@ class LLMClient:
                     yield str(chunk.content)
         except Exception as exc:
             if not (_is_rate_limit(exc) or _is_transient(exc)):
-                raise
+                raise LLMCallError(f"{type(exc).__name__}: {exc}") from exc
             if _is_daily_limit(exc):
                 raise DailyLimitError(str(exc)) from exc
             result = self.invoke(messages, meter)

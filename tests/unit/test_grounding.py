@@ -84,19 +84,24 @@ def test_should_refuse():
     assert should_refuse([], 0.5)
 
 
-def test_low_score_refuses_without_any_llm_call(fake_chat_factory):
-    p, chat = pipeline(fake_chat_factory, [], [C2], refusal_threshold=0.8, rescue_rewrite=False)
+def test_low_score_refuses_after_only_the_scope_check(fake_chat_factory):
+    p, chat = pipeline(
+        fake_chat_factory, ["in_scope"], [C2], refusal_threshold=0.8, rescue_rewrite=False
+    )
     res = p.run("What is GraphRAG?")
     assert res.refused and res.refusal_reason == "low_retrieval_score"
     assert res.answer == REFUSAL_ANSWER and res.citations == []
-    assert chat.calls == [] and res.usage.calls == 0
+    assert len(chat.calls) == 1 and res.usage.calls == 1  # the scope check, nothing else
+    assert res.tool_used == "none" and not res.graded
 
 
 def test_stream_refusal(fake_chat_factory):
-    p, chat = pipeline(fake_chat_factory, [], [C2], refusal_threshold=0.8, rescue_rewrite=False)
+    p, chat = pipeline(
+        fake_chat_factory, ["in_scope"], [C2], refusal_threshold=0.8, rescue_rewrite=False
+    )
     events = list(p.stream("What is GraphRAG?"))
     assert any(e["type"] == "token" and e["content"] == REFUSAL_ANSWER for e in events)
-    assert events[-1]["result"].refused and chat.calls == []
+    assert events[-1]["result"].refused and len(chat.calls) == 1
 
 
 def test_all_irrelevant_and_no_web_refuses(fake_chat_factory):
@@ -136,7 +141,7 @@ def rescue_pipeline(fake_chat_factory, replies):
 
 def test_rescue_rewrite_answers_when_rephrased_query_scores_high(fake_chat_factory):
     p, chat, retriever = rescue_pipeline(
-        fake_chat_factory, ["formal query", '["relevant"]', "CRAG grades docs [1]."]
+        fake_chat_factory, ["in_scope", "formal query", '["relevant"]', "CRAG grades docs [1]."]
     )
     res = p.run("how does crag pick docs?")
     assert retriever.queries == ["how does crag pick docs?", "formal query"]
@@ -146,10 +151,10 @@ def test_rescue_rewrite_answers_when_rephrased_query_scores_high(fake_chat_facto
 
 
 def test_rescue_rewrite_runs_once_then_refuses(fake_chat_factory):
-    p, chat, retriever = rescue_pipeline(fake_chat_factory, ["still casual"])
+    p, chat, retriever = rescue_pipeline(fake_chat_factory, ["in_scope", "still casual"])
     res = p.run("What is GraphRAG?")
     assert res.rescued and res.refused and res.refusal_reason == "low_retrieval_score"
-    assert len(retriever.queries) == 2 and len(chat.calls) == 1
+    assert len(retriever.queries) == 2 and len(chat.calls) == 2  # scope check + rescue
 
 
 def test_rescue_rewrite_skipped_when_first_retrieval_passes(fake_chat_factory):
@@ -160,16 +165,16 @@ def test_rescue_rewrite_skipped_when_first_retrieval_passes(fake_chat_factory):
 
 def test_stream_rescue_rewrite(fake_chat_factory):
     p, _, retriever = rescue_pipeline(
-        fake_chat_factory, ["formal query", '["relevant"]', "CRAG grades docs [1]."]
+        fake_chat_factory, ["in_scope", "formal query", '["relevant"]', "CRAG grades docs [1]."]
     )
     events = list(p.stream("how does crag pick docs?"))
     final = events[-1]["result"]
     assert final.rescued and not final.refused and retriever.queries[-1] == "formal query"
-    assert any("rephrasing" in e.get("message", "") for e in events)
+    assert any("rephrasing" in e.get("message", "").lower() for e in events)
 
 
 def test_stream_rescue_then_refuse(fake_chat_factory):
-    p, chat, _ = rescue_pipeline(fake_chat_factory, ["still casual"])
+    p, chat, _ = rescue_pipeline(fake_chat_factory, ["in_scope", "still casual"])
     events = list(p.stream("What is GraphRAG?"))
     assert events[-1]["result"].refused and events[-1]["result"].rescued
-    assert len(chat.calls) == 1
+    assert len(chat.calls) == 2

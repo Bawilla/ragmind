@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from rag.generation.llm import LLMClient, UsageMeter
+from rag.generation.llm import LLMCallError, LLMClient, UsageMeter
 
 
 class RateLimitedError(Exception):
@@ -24,16 +24,18 @@ def test_invoke_gives_up_after_max_retries(monkeypatch):
     monkeypatch.setattr("rag.generation.llm.time.sleep", lambda s: None)
     chat = MagicMock()
     chat.invoke.side_effect = RateLimitedError()
-    with pytest.raises(RateLimitedError):
+    with pytest.raises(LLMCallError) as info:
         LLMClient(chat, "m", max_retries=2).invoke([])
+    assert isinstance(info.value.__cause__, RateLimitedError)
     assert chat.invoke.call_count == 2
 
 
 def test_non_rate_limit_errors_are_not_retried():
     chat = MagicMock()
     chat.invoke.side_effect = ValueError("bad request")
-    with pytest.raises(ValueError):
+    with pytest.raises(LLMCallError) as info:
         LLMClient(chat, "m").invoke([])
+    assert isinstance(info.value.__cause__, ValueError)
     assert chat.invoke.call_count == 1
 
 

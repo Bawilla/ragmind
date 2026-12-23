@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-19",
+ "what": "Best reranker score after the rescue rewrite, 4 runs per item, old RESCUE_PROMPT (main) vs the same prompt plus a NONE sentinel. 'failed' = Groq daily request cap (100 RPD) reached, not a model reply.",
+ "model": "openai/gpt-oss-20b",
+ "reasoning_effort": "low",
+ "refusal_threshold": 0.7,
+ "runs": {
+  "old": {"unans-07": [0.559, 0.559, 0.559, 0.559], "unans-09": [0.502, 0.502, 0.502, 0.502], "survey-04": [0.954, 0.676, 0.954, 0.676]},
+  "sentinel": {"unans-07": [0.774, 0.774, 0.774, 0.774], "unans-09": [0.711, 0.663, 0.711, "failed"], "survey-04": ["failed", "failed", "failed", "failed"]}
+ }
+}

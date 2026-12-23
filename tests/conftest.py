@@ -43,9 +43,12 @@ def hash_embeddings() -> HashEmbeddings:
 
 
 class FakeChat:
-    """Stands in for ChatGroq: replies are taken in order from ``replies``."""
+    """Stands in for ChatGroq: replies are taken in order from ``replies``.
 
-    def __init__(self, replies: list[str], usage: tuple[int, int] = (10, 5)) -> None:
+    A reply that is an exception instance is raised instead of returned.
+    """
+
+    def __init__(self, replies: list[Any], usage: tuple[int, int] = (10, 5)) -> None:
         self.replies = list(replies)
         self.usage = usage
         self.calls: list[list[Any]] = []
@@ -56,13 +59,19 @@ class FakeChat:
         m.usage_metadata = {"input_tokens": self.usage[0], "output_tokens": self.usage[1]}
         return m
 
+    def _next(self) -> str:
+        reply = self.replies.pop(0)
+        if isinstance(reply, BaseException):
+            raise reply
+        return str(reply)
+
     def invoke(self, messages: list[Any]) -> MagicMock:
         self.calls.append(messages)
-        return self._msg(self.replies.pop(0))
+        return self._msg(self._next())
 
     def stream(self, messages: list[Any]) -> Any:
         self.calls.append(messages)
-        text = self.replies.pop(0)
+        text = self._next()
         words = text.split(" ")
         for i, w in enumerate(words):
             yield self._msg(w + (" " if i < len(words) - 1 else ""))
