@@ -260,8 +260,10 @@ def build_summary(items: list[dict[str, Any]], rows: dict[str, dict[str, Any]]) 
         summary["tokens_in"] = summarize([r["tokens_in"] for r in gen])
         summary["tokens_out"] = summarize([r["tokens_out"] for r in gen])
         summary["cost_usd"] = summarize([r["cost_usd"] for r in gen])
+        # Refusals count as "none" (before 2026-12-23 they counted as "retrieval").
         summary["tool_used"] = {
-            t: sum(r["tool_used"] == t for r in gen) for t in ("retrieval", "web_search", "both")
+            t: sum(r["tool_used"] == t for r in gen)
+            for t in ("retrieval", "web_search", "both", "none")
         }
     ans_gen = [r for r in ans if "answer" in r]
     unans_gen = [r for r in unans if "answer" in r]
