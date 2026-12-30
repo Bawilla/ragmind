@@ -28,7 +28,8 @@ def record(url: str, frames_dir: Path, question: str, timeout_s: float) -> int:
     n = 0
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(viewport={"width": 1000, "height": 720}, color_scheme="light")
+        # Tall enough for the full trace (one line per grade and routing step) and the badges.
+        page = browser.new_page(viewport={"width": 1000, "height": 1180}, color_scheme="light")
         page.goto(url, wait_until="networkidle")
 
         def shot() -> None:
