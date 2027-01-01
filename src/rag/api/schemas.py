@@ -43,6 +43,7 @@ class AskResponse(BaseModel):
     off_topic: bool = False  # refused by the scope check (refusal_reason "off_topic")
     graded: bool = False  # chunk grading ran (chunk_grades is all zeros otherwise)
     error: str | None = None  # an LLM call failed; answer is a short apology
+    fallback_model: str | None = None  # primary model hit its daily cap; this one answered
     trace: list[str] = []  # the pipeline trace, as /ask/stream sends it in status events
 
 

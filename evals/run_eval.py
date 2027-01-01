@@ -58,6 +58,7 @@ EVAL_LLM_SETTINGS: dict[str, Any] = {
     "llm_tpm_limit": 7000,
     "llm_max_retries": 8,
     "enable_tracking": False,
+    "groq_fallback_models": "",  # evals measure groq_model only; a quota error must stop the run
 }
 
 
